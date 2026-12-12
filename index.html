@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ふたりごと</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ふたりごと">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef0f7;--card:#fff;--ink:#27244a;--sub:#6f6c8c;--line:#dcdeea;--a:#0f8f86;--b:#e0567a;box-sizing:border-box;color-scheme:light;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1a1930;--card:#262544;--ink:#eeedfa;--sub:#a7a5c6;--line:#3a3960;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#1a1930;--card:#262544;--ink:#eeedfa;--sub:#a7a5c6;--line:#3a3960;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Zen Maru Gothic",sans-serif}
+main{max-width:520px;margin:auto;padding:16px 16px 150px}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:26px;font-weight:900;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.btn{border:0;background:var(--card);border-radius:99px;padding:8px 16px;cursor:pointer;text-decoration:none;color:var(--ink)}
+input,select,textarea{width:100%;min-width:0;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px}
+:focus-visible{outline:3px solid var(--a)}
+nav{display:flex;gap:8px;overflow-x:auto;padding:14px 0}
+nav button{white-space:nowrap}
+nav .on{background:var(--ink);color:var(--bg);font-weight:700}
+#msg{color:var(--sub);font-size:14px}
+.item{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:18px;padding:12px;margin-bottom:8px}
+.ck{flex:none;width:34px;height:34px;padding:0;border-radius:50%;position:relative;color:#fff;font-weight:900}
+.ck::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--card)}
+.done .ck::after{display:none}
+.body{flex:1;min-width:0;cursor:pointer;background:none;text-align:left;padding:0;border-radius:0;overflow-wrap:anywhere}
+.body small{display:block;color:var(--sub)}
+.body .late{color:var(--b);font-weight:700}
+.done .t{text-decoration:line-through;color:var(--sub)}
+.item img{width:56px;height:56px;object-fit:cover;border-radius:10px}
+#add{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+#add div{display:flex;gap:8px;max-width:520px;margin:auto}
+#add button{flex:none}
+.go{background:var(--ink);color:var(--bg);font-weight:700}
+.sheet{position:fixed;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sheet[hidden]{display:none}
+.sheet>div{background:var(--bg);width:100%;max-width:520px;max-height:90%;overflow:auto;border-radius:24px 24px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));display:grid;gap:10px}
+label{font-size:14px;color:var(--sub);display:grid;gap:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}
+#prev{max-width:100%;border-radius:12px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>ふたりごと</h1><button id="cfg">設定</button></header>
+<nav id="tabs"></nav>
+<p id="msg" role="status">読み込み中…</p>
+<div id="list"></div>
+<button id="clear" hidden>完了した項目を消す</button>
+</main>
+<div id="add"><div><button id="who"></button><input id="new" placeholder="やることを追加" aria-label="やることを追加"><button class="go" id="addBtn">追加</button></div></div>
+
+<div class="sheet" id="edit" hidden><div>
+<label>内容<input id="eText"></label>
+<label>担当<select id="eWho"></select></label>
+<label>日時<input id="eDue" type="datetime-local"></label>
+<label>くり返し<select id="eRep"><option value="">なし</option><option value="daily">毎日</option><option value="weekly">毎週</option><option value="monthly">毎月</option></select></label>
+<label>メモ・URL<textarea id="eNote" rows="2"></textarea></label>
+<label>写真<input id="ePhoto" type="file" accept="image/*"></label>
+<img id="prev" alt="添付した写真">
+<a class="btn" id="cal" target="_blank" rel="noopener">保存済みの予定をGoogleカレンダーに追加</a>
+<div class="row"><button id="del">削除</button><button class="close">閉じる</button><button class="go" id="save">保存</button></div>
+</div></div>
+
+<div class="sheet" id="set" hidden><div>
+<label>この端末を使うのは<select id="sMe"><option value="a">1人目</option><option value="b">2人目</option></select></label>
+<label>1人目の名前と色<input id="nA"><input id="cA" type="color"></label>
+<label>2人目の名前と色<input id="nB"><input id="cB" type="color"></label>
+<label>タブ(空欄にすると削除。中身があるタブは残ります)<span id="sLists" style="display:grid;gap:6px"></span></label>
+<div class="row"><button class="close">閉じる</button><button class="go" id="sSave">保存</button></div>
+</div></div>
+
+<div class="sheet" id="login" hidden><div>
+<label>メールアドレス<input id="em" type="email" autocomplete="username"></label>
+<label>パスワード<input id="pw" type="password" autocomplete="current-password"></label>
+<p id="lerr" role="alert"></p>
+<button class="go" id="inBtn">ログイン</button>
+</div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+const FIREBASE_CONFIG={apiKey:"AIzaSyCe1aQOqHkSj99lEAzdVBuYIvR5apZsQDg",authDomain:"our-task-27342.firebaseapp.com",projectId:"our-task-27342",storageBucket:"our-task-27342.firebasestorage.app",messagingSenderId:"1083898025151",appId:"1:1083898025151:web:ecf09d491346c82631e20a"};
+const $=id=>document.getElementById(id);
+let db,items=[],cfg={names:["わたし","あなた"],colors:["#0f8f86","#e0567a"],lists:[{id:"buy",name:"買い物"},{id:"go",name:"行きたい"},{id:"todo",name:"やること"}]};
+let tab="buy",who="ab",cur=null,photo="",ready=false,me=null;
+try{me=localStorage.getItem("me")}catch(e){}
+const name=w=>w==="a"?cfg.names[0]:w==="b"?cfg.names[1]:"ふたり";
+const fill=w=>w==="a"?"var(--a)":w==="b"?"var(--b)":"linear-gradient(90deg,var(--a) 50%,var(--b) 50%)";
+const say=t=>$("msg").textContent=t;
+async function run(f){try{if(!db)throw 0;await f();return true}catch(e){const t="保存できませんでした。通信と編集権限を確認してください。";say(t);alertBar(t);return false}}
+function alertBar(t){$("new").placeholder=t}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+
+function render(){
+  document.documentElement.style.setProperty("--a",cfg.colors[0]);
+  document.documentElement.style.setProperty("--b",cfg.colors[1]);
+  if(!cfg.lists.some(l=>l.id===tab))tab=cfg.lists[0].id;
+  $("tabs").replaceChildren(...cfg.lists.map(l=>{
+    const n=items.filter(i=>i.list===l.id&&!i.done).length;
+    const b=el("button",l.id===tab?"on":"",l.name+(n?" "+n:""));
+    b.onclick=()=>{tab=l.id;render()};return b}));
+  $("who").textContent=name(who);
+  const rows=items.filter(i=>i.list===tab).sort((x,y)=>x.done-y.done||(x.due||"9").localeCompare(y.due||"9")||x.at-y.at);
+  $("list").replaceChildren(...rows.map(i=>{
+    const r=el("div","item"+(i.done?" done":""));
+    const c=el("button","ck");c.style.background=fill(i.who);c.setAttribute("aria-label",(i.done?"未完了に戻す ":"完了にする ")+i.text);
+    if(i.done)c.textContent="✓";
+    c.onclick=()=>toggle(i);
+    const b=el("button","body");b.append(el("span","t",i.text),el("small","",name(i.who)));
+    if(i.due){const d=new Date(i.due);b.append(el("small",!i.done&&d<new Date()?"late":"",d.toLocaleString("ja-JP",{month:"numeric",day:"numeric",weekday:"short",hour:"2-digit",minute:"2-digit"})+({daily:" 毎日",weekly:" 毎週",monthly:" 毎月"}[i.repeat]||"")))}
+    if(i.note)b.append(el("small","",i.note));
+    b.onclick=()=>openEdit(i);
+    r.append(c,b);
+    if(i.photo&&i.photo.startsWith("data:image/")){const m=el("img");m.src=i.photo;m.alt="";r.append(m)}
+    return r}));
+  if(ready)say(rows.length?"":"まだ何もありません。下の欄から追加してください。");
+  $("clear").hidden=!rows.some(i=>i.done);
+}
+const pad=n=>String(n).padStart(2,"0");
+const local=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+function toggle(i){
+  const ref=db.collection("items").doc(i.id);
+  if(!i.done&&i.repeat&&i.due){
+    const base=new Date(i.due);let d,k=0;
+    do{k++;d=new Date(base);
+      if(i.repeat==="monthly"){d.setDate(1);d.setMonth(base.getMonth()+k);d.setDate(Math.min(base.getDate(),new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}
+      else d.setDate(base.getDate()+k*(i.repeat==="daily"?1:7));
+    }while(d<new Date());
+    run(()=>ref.update({due:local(d)}));
+  }else run(()=>ref.update({done:!i.done}));
+}
+async function add(){
+  const text=$("new").value.trim();if(!text)return;
+  if(await run(()=>db.collection("items").add({list:tab,text,who,done:false,due:"",repeat:"",note:"",photo:"",at:Date.now()})))$("new").value="";
+}
+$("addBtn").onclick=add;
+$("new").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)add()};
+$("who").onclick=()=>{who={ab:"a",a:"b",b:"ab"}[who];render()};
+
+function openEdit(i){
+  cur=i;photo=i.photo||"";
+  $("eWho").replaceChildren(...["ab","a","b"].map(w=>{const o=el("option","",name(w));o.value=w;return o}));
+  $("eText").value=i.text;$("eWho").value=i.who;$("eDue").value=i.due;$("eRep").value=i.repeat;$("eNote").value=i.note;$("ePhoto").value="";
+  showPhoto();$("del").textContent="削除";
+  $("cal").hidden=!i.due;$("cal").style.display=i.due?"":"none";
+  if(i.due){const f=d=>local(d).replace(/[-:]/g,"")+"00",s=new Date(i.due);
+    $("cal").href="https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(i.text)+"&dates="+f(s)+"/"+f(new Date(+s+18e5))+(i.repeat?"&recur=RRULE:FREQ="+i.repeat.toUpperCase():"")}
+  $("edit").hidden=false;
+}
+function showPhoto(){$("prev").hidden=!photo;if(photo.startsWith("data:image/"))$("prev").src=photo}
+$("ePhoto").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();rd.onload=()=>{const m=new Image();m.onload=()=>{
+    const s=Math.min(1,640/Math.max(m.width,m.height)),c=el("canvas");
+    c.width=m.width*s;c.height=m.height*s;c.getContext("2d").drawImage(m,0,0,c.width,c.height);
+    photo=c.toDataURL("image/jpeg",.7);showPhoto()};m.src=rd.result};rd.readAsDataURL(f);
+};
+$("save").onclick=async()=>{
+  const text=$("eText").value.trim();if(!text)return;
+  if(await run(()=>db.collection("items").doc(cur.id).update({text,who:$("eWho").value,due:$("eDue").value,repeat:$("eRep").value,note:$("eNote").value,photo})))$("edit").hidden=true;
+};
+$("del").onclick=async()=>{
+  if($("del").textContent==="削除"){$("del").textContent="もう一度押すと削除";return}
+  if(await run(()=>db.collection("items").doc(cur.id).delete()))$("edit").hidden=true;
+};
+let armed=false;
+$("clear").onclick=async()=>{
+  if(!armed){armed=true;$("clear").textContent="もう一度押すと消します";setTimeout(()=>{armed=false;$("clear").textContent="完了した項目を消す"},3000);return}
+  for(const i of items.filter(i=>i.list===tab&&i.done))await run(()=>db.collection("items").doc(i.id).delete());
+};
+
+function openSet(){
+  $("sMe").value=me||"a";
+  [$("nA").value,$("nB").value]=cfg.names;[$("cA").value,$("cB").value]=cfg.colors;
+  $("sLists").replaceChildren(...[...cfg.lists,{id:"l"+Date.now(),name:""}].map(l=>{const n=el("input");n.value=l.name;n.dataset.id=l.id;n.placeholder="新しいタブ";return n}));
+  $("set").hidden=false;
+}
+$("cfg").onclick=openSet;
+$("sSave").onclick=async()=>{
+  me=$("sMe").value;try{localStorage.setItem("me",me)}catch(e){}
+  if(!ready){$("set").hidden=true;return}
+  const lists=[...$("sLists").children].map(n=>({id:n.dataset.id,name:n.value.trim()||(items.some(i=>i.list===n.dataset.id)?cfg.lists.find(l=>l.id===n.dataset.id).name:"")})).filter(l=>l.name);
+  const next={names:[$("nA").value.trim()||"わたし",$("nB").value.trim()||"あなた"],colors:[$("cA").value,$("cB").value],lists:lists.length?lists:cfg.lists};
+  if(await run(()=>db.doc("app/settings").set(next)))$("set").hidden=true;
+};
+document.querySelectorAll(".close").forEach(b=>b.onclick=()=>b.closest(".sheet").hidden=true);
+
+render();
+(()=>{
+  if(!FIREBASE_CONFIG){say("Firebaseの設定がまだ入っていません。");return}
+  if(!window.firebase){say("読み込めませんでした。通信を確認して開き直してください。");return}
+  firebase.initializeApp(FIREBASE_CONFIG);
+  const auth=firebase.auth();let started=false;
+  $("inBtn").onclick=()=>auth.signInWithEmailAndPassword($("em").value.trim(),$("pw").value)
+    .catch(()=>$("lerr").textContent="ログインできません。メールとパスワードを確認してください。");
+  auth.onAuthStateChanged(u=>{
+    $("login").hidden=!!u;
+    if(!u||started)return;
+    started=true;db=firebase.firestore();
+    const fail=()=>say("読み込めません。Firestoreのルールのメールアドレスを確認してください。");
+    db.doc("app/settings").onSnapshot({includeMetadataChanges:true},s=>{
+      if(s.exists)cfg={...cfg,...s.data()};
+      if(!s.metadata.fromCache&&!ready){ready=true;if(!me)openSet()}
+      render()},fail);
+    db.collection("items").onSnapshot(q=>{items=q.docs.map(d=>({...d.data(),id:d.id}));render()},fail);
+  });
+})();
+</script>
+</body>
+</html>
