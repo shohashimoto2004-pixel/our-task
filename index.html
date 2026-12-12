@@ -47,14 +47,26 @@ label{font-size:14px;color:var(--sub);display:grid;gap:4px}
 .seg .on{background:var(--ink);color:var(--bg);font-weight:700}
 .score{display:flex;justify-content:space-between;font-size:20px;font-weight:700}
 .bar{display:flex;height:24px;border-radius:99px;overflow:hidden;background:var(--line)}
-#grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
-#grid button{border-radius:10px;padding:4px 0;height:46px;line-height:1.2}
-#grid .sel{background:var(--ink);color:var(--bg)}
-#grid .today{outline:2px solid var(--a)}
-#grid i{display:block;width:6px;height:6px;margin:4px auto 0;border-radius:50%}
-#grid i.has{background:var(--b)}
+#plan>div{height:100%;max-height:100%;border-radius:0;background:var(--card);padding:calc(10px + env(safe-area-inset-top,0px)) 0 calc(8px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:6px;overflow:hidden}
+#plan .row{padding:0 12px;align-items:center}
+#month{font-size:22px;color:var(--b)}
+#wdays,.bg,.fg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+#wdays{text-align:center;font-size:12px;border-block:1px solid var(--line)}
+#wrap{flex:1;overflow-y:auto}
+#grid{display:flex;flex-direction:column;min-height:100%}
+.week{position:relative;flex:1 0 auto;min-height:92px;border-bottom:1px solid var(--line)}
+.bg{position:absolute;inset:0}
+.bg button{border-radius:0;padding:0;border-right:1px solid var(--line)}
+.bg .out{background:var(--bg)}
+.fg{position:relative;grid-auto-flow:row dense;align-content:start;row-gap:2px;padding-bottom:4px;pointer-events:none}
+.fg b{grid-row:1;justify-self:start;font-size:13px;font-weight:500;padding:0 4px;border-radius:99px}
+.fg .today{background:var(--ink);color:var(--bg)!important}
+.sun{color:#e0605a}.sat{color:#3d8fe0}
+.chip{margin:0 1px;border-radius:3px;color:#fff;font-size:11px;font-weight:700;line-height:1.25;padding:1px 2px;overflow-wrap:anywhere;min-width:0}
+.chip small{display:block;font-size:9px}
+#newPlan{width:52px;height:52px;padding:0;font-size:28px;background:var(--b);color:#fff}
 #dayList .item{display:block;width:100%;text-align:left;border-radius:14px}
-#dayList small{display:block;color:var(--sub);overflow-wrap:anywhere}
+#dayList small{display:block;color:var(--sub);overflow-wrap:anywhere;white-space:pre-wrap}
 </style>
 </head>
 <body>
@@ -80,15 +92,27 @@ label{font-size:14px;color:var(--sub);display:grid;gap:4px}
 </div></div>
 
 <div class="sheet" id="plan" hidden><div>
-<div class="seg"><button id="prevM" aria-label="前の月">◀</button><b id="month"></b><button id="nextM" aria-label="次の月">▶</button></div>
-<div id="grid"></div>
+<div class="row"><b id="month"></b><span><button id="prevM" aria-label="前の月">◀</button> <button id="nextM" aria-label="次の月">▶</button></span></div>
+<div id="wdays"><span class="sun">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="sat">土</span></div>
+<div id="wrap"><div id="grid"></div></div>
+<div class="row"><button class="close">戻る</button><button id="newPlan" aria-label="予定を追加">＋</button></div>
+</div></div>
+
+<div class="sheet" id="dayView" hidden><div>
 <b id="dayName"></b>
 <div id="dayList"></div>
-<label><span id="formName"></span><input id="pTitle" placeholder="一緒にする予定"></label>
-<label>時間(なくてもOK)<input id="pTime" type="time"></label>
+<div class="row"><button class="close">閉じる</button><button class="go" id="dayAdd">＋この日に追加</button></div>
+</div></div>
+
+<div class="sheet" id="form" hidden><div>
+<b id="formName"></b>
+<label>内容<input id="pTitle" placeholder="一緒にする予定"></label>
+<label>日付<input id="pDate" type="date"></label>
+<label>開始時間(なくてもOK)<input id="pTime" type="time"></label>
 <label>終了日(泊まりなど)<input id="pEnd" type="date"></label>
-<label>メモ<input id="pNote"></label>
-<div class="row"><button id="pDel">削除</button><button class="close">閉じる</button><button class="go" id="pSave"></button></div>
+<label>メモ<textarea id="pNote" rows="3"></textarea></label>
+<label>色<select id="pColor"><option value="blue">青</option><option value="purple">紫</option><option value="green">緑</option><option value="red">赤</option><option value="yellow">黄土</option><option value="sky">水色</option></select></label>
+<div class="row"><button id="pDel">削除</button><button class="close">閉じる</button><button class="go" id="pSave">保存</button></div>
 </div></div>
 
 <div class="sheet" id="score" hidden><div>
@@ -200,47 +224,68 @@ function drawScore(){
 }
 let events=[],month=new Date(),day="",editing=null;
 const ymd=d=>local(d).slice(0,10);
-const covers=(e,k)=>e.date<=k&&k<=(e.end||e.date);
+const WD="日月火水木金土";
+const onDay=k=>events.filter(e=>e.date<=k&&k<=(e.end||e.date)).sort((a,b)=>(a.time||"").localeCompare(b.time||""));
+const dayLabel=k=>{const[y,m,d]=k.split("-").map(Number);return m+"月"+d+"日("+WD[new Date(y,m-1,d).getDay()]+")"};
+const COLORS={blue:"#4a6fd4",purple:"#a636c9",green:"#14875f",red:"#c93a22",yellow:"#8f6800",sky:"#1b77ad"};
 function drawCal(){
-  const y=month.getFullYear(),m=month.getMonth();
+  const y=month.getFullYear(),m=month.getMonth(),lead=new Date(y,m,1).getDay();
   $("month").textContent=y+"年"+(m+1)+"月";
-  const cells=["月","火","水","木","金","土","日"].map(w=>el("span","",w));
-  for(let i=(new Date(y,m,1).getDay()+6)%7;i>0;i--)cells.push(el("span"));
-  for(let d=1;d<=new Date(y,m+1,0).getDate();d++){
-    const k=ymd(new Date(y,m,d)),n=events.filter(e=>covers(e,k)).length;
-    const b=el("button",(k===day?"sel ":"")+(k===ymd(new Date())?"today":""),d);
-    b.append(el("i",n?"has":""));b.setAttribute("aria-label",d+"日 予定"+n+"件");
-    b.onclick=()=>{day=k;fillForm(null)};cells.push(b)}
-  $("grid").replaceChildren(...cells);
-  const[,mm,dd]=day.split("-").map(Number);
-  $("dayName").textContent=mm+"月"+dd+"日の予定";
-  const list=events.filter(e=>covers(e,day)).sort((a,b)=>(a.time||"").localeCompare(b.time||""));
+  const weeks=Math.ceil((lead+new Date(y,m+1,0).getDate())/7);
+  $("grid").replaceChildren(...Array.from({length:weeks},(_,w)=>{
+    const days=Array.from({length:7},(_,i)=>new Date(y,m,1-lead+w*7+i)),keys=days.map(ymd);
+    const week=el("div","week"),bg=el("div","bg"),fg=el("div","fg");
+    days.forEach((d,i)=>{
+      const k=keys[i],b=el("button",d.getMonth()!==m?"out":"");
+      b.setAttribute("aria-label",dayLabel(k)+" 予定"+onDay(k).length+"件");
+      b.onclick=()=>{day=k;drawDay();$("dayView").hidden=false};bg.append(b);
+      const n=el("b",(i===0?"sun ":i===6?"sat ":"")+(k===ymd(new Date())?"today":""),d.getDate());
+      n.style.gridColumn=i+1;fg.append(n)});
+    events.filter(e=>e.date<=keys[6]&&(e.end||e.date)>=keys[0])
+      .sort((a,b)=>!!b.end-!!a.end||a.date.localeCompare(b.date)||(a.time||"").localeCompare(b.time||""))
+      .forEach(e=>{
+        const end=e.end||e.date,from=e.date<keys[0]?0:keys.indexOf(e.date),to=end>keys[6]?6:keys.indexOf(end);
+        const c=el("span","chip");c.style.gridColumn=(from+1)+"/"+(to+2);c.style.background=COLORS[e.color]||COLORS.blue;
+        if(e.time&&e.date===keys[from])c.append(el("small","",e.time));
+        c.append(e.title);fg.append(c)});
+    week.append(bg,fg);return week}));
+  if(!$("dayView").hidden)drawDay();
+}
+function drawDay(){
+  $("dayName").textContent=dayLabel(day)+"の予定";
+  const list=onDay(day);
   $("dayList").replaceChildren(...(list.length?list.map(e=>{
-    const b=el("button","item");b.append(el("span","",(e.time?e.time+" ":"")+e.title));
-    if(e.end&&e.end>e.date)b.append(el("small","",e.date+"〜"+e.end));
+    const b=el("button","item");b.append(el("b","",e.title),el("small","",e.time?"開始 "+e.time:"時間指定なし"));
+    if(e.end&&e.end>e.date)b.append(el("small","",dayLabel(e.date)+"〜"+dayLabel(e.end)));
     if(e.note)b.append(el("small","",e.note));
-    b.onclick=()=>fillForm(e);return b}):[el("small","","予定はまだありません")]));
+    b.append(el("small","","タップして編集"));
+    b.onclick=()=>openForm(e);return b}):[el("small","","予定はまだありません")]));
 }
-function fillForm(e){
+function openForm(e,date){
   editing=e;
-  $("pTitle").value=e?e.title:"";$("pTime").value=e?e.time:"";$("pNote").value=e?e.note:"";$("pEnd").value=e?e.end:"";
-  $("formName").textContent=e?"予定を編集":"予定を追加";$("pSave").textContent=e?"保存":"追加";
+  $("pTitle").value=e?e.title:"";$("pDate").value=e?e.date:date;$("pTime").value=e?e.time:"";$("pEnd").value=e?e.end:"";$("pNote").value=e?e.note:"";$("pColor").value=e&&e.color||"blue";
+  $("formName").textContent=e?"予定を編集":"予定を追加";
   $("pDel").textContent="削除";$("pDel").style.visibility=e?"":"hidden";
-  drawCal();
+  $("form").hidden=false;
 }
-$("planBtn").onclick=()=>{month=new Date();day=ymd(month);fillForm(null);$("plan").hidden=false};
-const move=k=>{month=new Date(month.getFullYear(),month.getMonth()+k,1);day=ymd(month);fillForm(null)};
+$("planBtn").onclick=()=>{month=new Date();$("plan").hidden=false;drawCal()};
+const move=k=>{month=new Date(month.getFullYear(),month.getMonth()+k,1);drawCal()};
 $("prevM").onclick=()=>move(-1);$("nextM").onclick=()=>move(1);
+let sx=0,sy=0;
+$("wrap").ontouchstart=e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY};
+$("wrap").ontouchend=e=>{const x=e.changedTouches[0].clientX-sx,y=e.changedTouches[0].clientY-sy;if(Math.abs(x)>70&&Math.abs(x)>Math.abs(y)*2)move(x<0?1:-1)};
+$("newPlan").onclick=()=>openForm(null,ymd(new Date(month.getFullYear(),month.getMonth(),month.getMonth()===new Date().getMonth()&&month.getFullYear()===new Date().getFullYear()?new Date().getDate():1)));
+$("dayAdd").onclick=()=>openForm(null,day);
 $("pSave").onclick=async()=>{
-  const title=$("pTitle").value.trim();if(!title)return;
-  const end=$("pEnd").value,date=editing?editing.date:day;
-  const data={title,date,end:end>date?end:"",time:$("pTime").value,note:$("pNote").value};
+  const title=$("pTitle").value.trim(),date=$("pDate").value,end=$("pEnd").value;
+  if(!title||!date)return;
+  const data={title,date,end:end>date?end:"",time:$("pTime").value,note:$("pNote").value,color:$("pColor").value};
   const c=()=>db.collection("events");
-  if(await run(()=>editing?c().doc(editing.id).update(data):c().add(data)))fillForm(null);
+  if(await run(()=>editing?c().doc(editing.id).update(data):c().add(data)))$("form").hidden=true;
 };
 $("pDel").onclick=async()=>{
   if($("pDel").textContent==="削除"){$("pDel").textContent="もう一度押すと削除";return}
-  if(await run(()=>db.collection("events").doc(editing.id).delete()))fillForm(null);
+  if(await run(()=>db.collection("events").doc(editing.id).delete()))$("form").hidden=true;
 };
 
 $("pts").onclick=()=>{off=0;drawScore();$("score").hidden=false};
