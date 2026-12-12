@@ -116,6 +116,7 @@ label{font-size:14px;color:var(--sub);display:grid;gap:4px}
 </div></div>
 
 <div class="sheet" id="score" hidden><div>
+<b style="text-align:center">気遣いポイント</b>
 <div class="seg" id="units"><button data-u="week">週</button><button data-u="month">月</button><button data-u="year">年</button></div>
 <div class="seg"><button id="prevP" aria-label="前の期間">◀</button><b id="period"></b><button id="nextP" aria-label="次の期間">▶</button></div>
 <div class="score" id="sa" style="color:var(--a)"></div>
@@ -159,12 +160,17 @@ function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className
 function render(){
   document.documentElement.style.setProperty("--a",cfg.colors[0]);
   document.documentElement.style.setProperty("--b",cfg.colors[1]);
-  if(!cfg.lists.some(l=>l.id===tab))tab=cfg.lists[0].id;
+  if(tab!=="deeds"&&!cfg.lists.some(l=>l.id===tab))tab=cfg.lists[0].id;
   $("tabs").replaceChildren(...cfg.lists.map(l=>{
     const n=items.filter(i=>i.list===l.id&&!i.done).length;
     const b=el("button",l.id===tab?"on":"",l.name+(n?" "+n:""));
     b.onclick=()=>{tab=l.id;render()};return b}));
-  $("who").textContent=name(who);
+  const dt=el("button",tab==="deeds"?"on":"","やったこと");
+  dt.onclick=()=>{tab="deeds";render()};$("tabs").append(dt);
+  const isDeed=tab==="deeds";
+  $("who").textContent=name(isDeed?actor():who);
+  $("new").placeholder=isDeed?"家事や気遣いを記録":"やることを追加";
+  $("addBtn").textContent=isDeed?"記録":"追加";
   const rows=items.filter(i=>i.list===tab).sort((x,y)=>x.done-y.done||(x.due||"9").localeCompare(y.due||"9")||x.at-y.at);
   $("list").replaceChildren(...rows.map(i=>{
     const r=el("div","item"+(i.done?" done":""));
@@ -178,33 +184,37 @@ function render(){
     r.append(c,b);
     if(i.photo&&i.photo.startsWith("data:image/")){const m=el("img");m.src=i.photo;m.alt="";r.append(m)}
     return r}));
-  if(ready)say(rows.length?"":"まだ何もありません。下の欄から追加してください。");
+  if(isDeed)$("list").replaceChildren(...[...deeds].sort((x,y)=>y.at-x.at).slice(0,50).map(deedRow));
+  if(ready)say((isDeed?deeds.length:rows.length)?"":"まだ何もありません。下の欄から追加してください。");
   $("clear").hidden=!rows.some(i=>i.done);
   if(!$("score").hidden)drawScore();
   if(!$("plan").hidden)drawCal();
 }
 const pad=n=>String(n).padStart(2,"0");
 const local=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+function deedRow(x){
+  const r=el("div","item done"),c=el("span","ck","✓"),b=el("button","body"),d=new Date(x.at);
+  c.style.background=fill(x.by);c.style.display="grid";c.style.placeItems="center";
+  const info=el("small","",name(x.by)+" "+(d.getMonth()+1)+"/"+d.getDate()+" +1点");
+  b.append(el("span","",x.text),info);
+  let armed=false;
+  b.onclick=()=>{if(!armed){armed=true;info.textContent="もう一度押すと削除";return}run(()=>db.collection("deeds").doc(x.id).delete())};
+  r.append(c,b);return r;
+}
 function toggle(i){
-  const ref=db.collection("items").doc(i.id),batch=db.batch();
-  const entry={by:i.who==="ab"?(me||"a"):i.who,at:Date.now()};
+  const ref=db.collection("items").doc(i.id);
   if(!i.done&&i.repeat&&i.due){
     const base=new Date(i.due);let d,k=0;
     do{k++;d=new Date(base);
       if(i.repeat==="monthly"){d.setDate(1);d.setMonth(base.getMonth()+k);d.setDate(Math.min(base.getDate(),new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}
       else d.setDate(base.getDate()+k*(i.repeat==="daily"?1:7));
     }while(d<new Date());
-    batch.update(ref,{due:local(d)});
-    batch.set(db.collection("logs").doc(i.id+"_"+i.due),entry);
-  }else{
-    batch.update(ref,{done:!i.done});
-    const l=db.collection("logs").doc(i.id);
-    i.done?batch.delete(l):batch.set(l,entry);
-  }
-  run(()=>batch.commit());
+    run(()=>ref.update({due:local(d)}));
+  }else run(()=>ref.update({done:!i.done}));
 }
 
-let logs=[],unit="week",off=0;
+let deeds=[],deedBy=null,unit="week",off=0;
+const actor=()=>deedBy||me||"a";
 function range(){
   const n=new Date(),y=n.getFullYear(),m=n.getMonth();
   if(unit==="week"){const f=new Date(y,m,n.getDate()-(n.getDay()+6)%7+off*7);return[f,new Date(f.getFullYear(),f.getMonth(),f.getDate()+7)]}
@@ -212,7 +222,7 @@ function range(){
   return[new Date(y+off,0,1),new Date(y+off+1,0,1)];
 }
 function drawScore(){
-  const[f,t]=range(),hit=logs.filter(l=>l.at>=f&&l.at<t);
+  const[f,t]=range(),hit=deeds.filter(l=>l.at>=f&&l.at<t);
   const na=hit.filter(l=>l.by==="a").length,nb=hit.filter(l=>l.by==="b").length,all=na+nb;
   const pa=all?Math.round(na/all*100):0,pb=all?100-pa:0,md=d=>(d.getMonth()+1)+"/"+d.getDate();
   $("period").textContent=unit==="year"?f.getFullYear()+"年":unit==="month"?f.getFullYear()+"年"+(f.getMonth()+1)+"月":f.getFullYear()+"/"+md(f)+"〜"+md(new Date(t-1));
@@ -294,11 +304,11 @@ $("prevP").onclick=()=>{off--;drawScore()};
 $("nextP").onclick=()=>{off++;drawScore()};
 async function add(){
   const text=$("new").value.trim();if(!text)return;
-  if(await run(()=>db.collection("items").add({list:tab,text,who,done:false,due:"",repeat:"",note:"",photo:"",at:Date.now()})))$("new").value="";
+  if(await run(()=>tab==="deeds"?db.collection("deeds").add({by:actor(),text,at:Date.now()}):db.collection("items").add({list:tab,text,who,done:false,due:"",repeat:"",note:"",photo:"",at:Date.now()})))$("new").value="";
 }
 $("addBtn").onclick=add;
 $("new").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)add()};
-$("who").onclick=()=>{who={ab:"a",a:"b",b:"ab"}[who];render()};
+$("who").onclick=()=>{if(tab==="deeds"){deedBy=actor()==="a"?"b":"a";render();return}who={ab:"a",a:"b",b:"ab"}[who];render()};
 
 function openEdit(i){
   cur=i;photo=i.photo||"";
@@ -367,7 +377,7 @@ render();
       render()},fail);
     db.collection("items").onSnapshot(q=>{items=q.docs.map(d=>({...d.data(),id:d.id}));render()},fail);
     db.collection("events").onSnapshot(q=>{events=q.docs.map(d=>({...d.data(),id:d.id}));render()},fail);
-    db.collection("logs").onSnapshot(q=>{logs=q.docs.map(d=>d.data());render()},fail);
+    db.collection("deeds").onSnapshot(q=>{deeds=q.docs.map(d=>({...d.data(),id:d.id}));render()},fail);
   });
 })();
 </script>
