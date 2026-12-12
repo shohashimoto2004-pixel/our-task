@@ -47,11 +47,19 @@ label{font-size:14px;color:var(--sub);display:grid;gap:4px}
 .seg .on{background:var(--ink);color:var(--bg);font-weight:700}
 .score{display:flex;justify-content:space-between;font-size:20px;font-weight:700}
 .bar{display:flex;height:24px;border-radius:99px;overflow:hidden;background:var(--line)}
+#grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+#grid button{border-radius:10px;padding:4px 0;height:46px;line-height:1.2}
+#grid .sel{background:var(--ink);color:var(--bg)}
+#grid .today{outline:2px solid var(--a)}
+#grid i{display:block;width:6px;height:6px;margin:4px auto 0;border-radius:50%}
+#grid i.has{background:var(--b)}
+#dayList .item{display:block;width:100%;text-align:left;border-radius:14px}
+#dayList small{display:block;color:var(--sub);overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 <main>
-<header><h1>ふたりごと</h1><span><button id="pts">得点</button> <button id="cfg">設定</button></span></header>
+<header><h1>ふたりごと</h1><span><button id="planBtn">予定</button> <button id="pts">得点</button> <button id="cfg">設定</button></span></header>
 <nav id="tabs"></nav>
 <p id="msg" role="status">読み込み中…</p>
 <div id="list"></div>
@@ -69,6 +77,18 @@ label{font-size:14px;color:var(--sub);display:grid;gap:4px}
 <img id="prev" alt="添付した写真">
 <a class="btn" id="cal" target="_blank" rel="noopener">保存済みの予定をGoogleカレンダーに追加</a>
 <div class="row"><button id="del">削除</button><button class="close">閉じる</button><button class="go" id="save">保存</button></div>
+</div></div>
+
+<div class="sheet" id="plan" hidden><div>
+<div class="seg"><button id="prevM" aria-label="前の月">◀</button><b id="month"></b><button id="nextM" aria-label="次の月">▶</button></div>
+<div id="grid"></div>
+<b id="dayName"></b>
+<div id="dayList"></div>
+<label><span id="formName"></span><input id="pTitle" placeholder="一緒にする予定"></label>
+<label>時間(なくてもOK)<input id="pTime" type="time"></label>
+<label>終了日(泊まりなど)<input id="pEnd" type="date"></label>
+<label>メモ<input id="pNote"></label>
+<div class="row"><button id="pDel">削除</button><button class="close">閉じる</button><button class="go" id="pSave"></button></div>
 </div></div>
 
 <div class="sheet" id="score" hidden><div>
@@ -137,6 +157,7 @@ function render(){
   if(ready)say(rows.length?"":"まだ何もありません。下の欄から追加してください。");
   $("clear").hidden=!rows.some(i=>i.done);
   if(!$("score").hidden)drawScore();
+  if(!$("plan").hidden)drawCal();
 }
 const pad=n=>String(n).padStart(2,"0");
 const local=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -177,6 +198,51 @@ function drawScore(){
   $("nextP").disabled=off>=0;
   for(const u of $("units").children)u.className=u.dataset.u===unit?"on":"";
 }
+let events=[],month=new Date(),day="",editing=null;
+const ymd=d=>local(d).slice(0,10);
+const covers=(e,k)=>e.date<=k&&k<=(e.end||e.date);
+function drawCal(){
+  const y=month.getFullYear(),m=month.getMonth();
+  $("month").textContent=y+"年"+(m+1)+"月";
+  const cells=["月","火","水","木","金","土","日"].map(w=>el("span","",w));
+  for(let i=(new Date(y,m,1).getDay()+6)%7;i>0;i--)cells.push(el("span"));
+  for(let d=1;d<=new Date(y,m+1,0).getDate();d++){
+    const k=ymd(new Date(y,m,d)),n=events.filter(e=>covers(e,k)).length;
+    const b=el("button",(k===day?"sel ":"")+(k===ymd(new Date())?"today":""),d);
+    b.append(el("i",n?"has":""));b.setAttribute("aria-label",d+"日 予定"+n+"件");
+    b.onclick=()=>{day=k;fillForm(null)};cells.push(b)}
+  $("grid").replaceChildren(...cells);
+  const[,mm,dd]=day.split("-").map(Number);
+  $("dayName").textContent=mm+"月"+dd+"日の予定";
+  const list=events.filter(e=>covers(e,day)).sort((a,b)=>(a.time||"").localeCompare(b.time||""));
+  $("dayList").replaceChildren(...(list.length?list.map(e=>{
+    const b=el("button","item");b.append(el("span","",(e.time?e.time+" ":"")+e.title));
+    if(e.end&&e.end>e.date)b.append(el("small","",e.date+"〜"+e.end));
+    if(e.note)b.append(el("small","",e.note));
+    b.onclick=()=>fillForm(e);return b}):[el("small","","予定はまだありません")]));
+}
+function fillForm(e){
+  editing=e;
+  $("pTitle").value=e?e.title:"";$("pTime").value=e?e.time:"";$("pNote").value=e?e.note:"";$("pEnd").value=e?e.end:"";
+  $("formName").textContent=e?"予定を編集":"予定を追加";$("pSave").textContent=e?"保存":"追加";
+  $("pDel").textContent="削除";$("pDel").style.visibility=e?"":"hidden";
+  drawCal();
+}
+$("planBtn").onclick=()=>{month=new Date();day=ymd(month);fillForm(null);$("plan").hidden=false};
+const move=k=>{month=new Date(month.getFullYear(),month.getMonth()+k,1);day=ymd(month);fillForm(null)};
+$("prevM").onclick=()=>move(-1);$("nextM").onclick=()=>move(1);
+$("pSave").onclick=async()=>{
+  const title=$("pTitle").value.trim();if(!title)return;
+  const end=$("pEnd").value,date=editing?editing.date:day;
+  const data={title,date,end:end>date?end:"",time:$("pTime").value,note:$("pNote").value};
+  const c=()=>db.collection("events");
+  if(await run(()=>editing?c().doc(editing.id).update(data):c().add(data)))fillForm(null);
+};
+$("pDel").onclick=async()=>{
+  if($("pDel").textContent==="削除"){$("pDel").textContent="もう一度押すと削除";return}
+  if(await run(()=>db.collection("events").doc(editing.id).delete()))fillForm(null);
+};
+
 $("pts").onclick=()=>{off=0;drawScore();$("score").hidden=false};
 for(const u of document.querySelectorAll("#units button"))u.onclick=()=>{unit=u.dataset.u;off=0;drawScore()};
 $("prevP").onclick=()=>{off--;drawScore()};
@@ -255,6 +321,7 @@ render();
       if(!s.metadata.fromCache&&!ready){ready=true;if(!me)openSet()}
       render()},fail);
     db.collection("items").onSnapshot(q=>{items=q.docs.map(d=>({...d.data(),id:d.id}));render()},fail);
+    db.collection("events").onSnapshot(q=>{events=q.docs.map(d=>({...d.data(),id:d.id}));render()},fail);
     db.collection("logs").onSnapshot(q=>{logs=q.docs.map(d=>d.data());render()},fail);
   });
 })();
