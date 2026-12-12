@@ -11,12 +11,12 @@
 try{const t=JSON.parse(localStorage.getItem("theme")||"null");if(t&&t.vars){const r=document.documentElement;for(const k in t.vars)if(/^--[a-z0-9-]+$/.test(k))r.style.setProperty(k,t.vars[k]);if(t.dark)r.style.colorScheme="dark"}}catch(e){}
 </script>
 <style>
-:root{--bg:#eef0f7;--bg2:#eef0f7;--card:#fff;--sheet:#eef0f7;--ink:#27244a;--sub:#6f6c8c;--line:#dcdeea;--a:#0f8f86;--b:#e0567a;--font:"Zen Maru Gothic",sans-serif;--r:18px;--deco:none;--deco-size:auto;--deco-pos:0 0;box-sizing:border-box;color-scheme:light;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+:root{--bg:#eef0f7;--bg2:#eef0f7;--card:#fff;--sheet:#eef0f7;--ink:#27244a;--sub:#6f6c8c;--line:#dcdeea;--a:#0f8f86;--b:#e0567a;--font:"Zen Maru Gothic",sans-serif;--r:18px;--deco:none;--deco-size:auto;--deco-pos:0 0;--photo-bright:1;box-sizing:border-box;color-scheme:light;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1a1930;--bg2:#1a1930;--card:#262544;--sheet:#1a1930;--ink:#eeedfa;--sub:#a7a5c6;--line:#3a3960;color-scheme:dark}}
 :root[data-theme=dark]{--bg:#1a1930;--bg2:#1a1930;--card:#262544;--sheet:#1a1930;--ink:#eeedfa;--sub:#a7a5c6;--line:#3a3960;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:linear-gradient(165deg,var(--bg),var(--bg2));color:var(--ink);font:500 16px/1.5 var(--font)}
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:var(--deco);background-size:var(--deco-size);background-position:var(--deco-pos);background-repeat:repeat}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:var(--deco);background-size:var(--deco-size);background-position:var(--deco-pos);background-repeat:repeat;filter:brightness(var(--photo-bright))}
 main{max-width:520px;margin:auto;padding:16px 16px 150px}
 header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 header span{display:flex;gap:6px;flex-wrap:wrap}
@@ -61,6 +61,10 @@ nav .on{background:var(--ink);color:var(--bg);font-weight:700}
 .check input{width:auto}
 #photoPrev{max-width:100%;max-height:180px;object-fit:cover;border-radius:12px}
 h2{font-size:17px;margin:8px 0 0}
+.thGroup{grid-column:1/-1;font-weight:900;font-size:14px;color:var(--sub);margin-top:6px}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--a)}
+.slider{display:grid;gap:2px}
+.slider span{display:flex;justify-content:space-between}
 label{font-size:14px;color:var(--sub);display:grid;gap:4px}
 .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}
 #prev{max-width:100%;border-radius:12px}
@@ -151,8 +155,8 @@ label{font-size:14px;color:var(--sub);display:grid;gap:4px}
 
 <div class="sheet" id="theme" hidden><div>
 <b style="font-size:19px">テーマ</b>
-<p class="hint" id="themeHint">選ぶと、ふたりの端末どちらにも反映されます。</p>
-<label class="check"><input type="checkbox" id="syncColors" checked>ふたりの色もテーマに合わせる</label>
+<p class="hint" id="themeHint">テーマはこの端末だけに反映されます。相手のテーマは変わりません。</p>
+<label class="check"><input type="checkbox" id="syncColors" checked>担当色もテーマに合わせる（この端末での見え方）</label>
 <div id="themeGrid"></div>
 <h2>言葉から作る</h2>
 <p class="hint">見たい雰囲気を書くと、その場で色と模様を組み立ててテーマにします。同じ言葉なら毎回同じテーマになります。</p>
@@ -160,10 +164,13 @@ label{font-size:14px;color:var(--sub);display:grid;gap:4px}
 <div class="chips" id="promptChips"></div>
 <button class="go" id="makePrompt">この雰囲気で作る</button>
 <h2>写真から作る</h2>
-<p class="hint">写真の色を読み取ってテーマにします。背景に使うと、写真はふたりのFirebaseにも保存されます。</p>
+<p class="hint">写真の色を読み取ってテーマにします。写真はこの端末の中だけに保存されます。</p>
 <label>写真を選ぶ<input id="themePhoto" type="file" accept="image/*"></label>
 <img id="photoPrev" alt="選んだ写真" hidden>
 <label class="check"><input type="checkbox" id="photoBg" checked>写真を背景に使う</label>
+<label class="slider"><span>写真の明るさ<b id="brightVal">100%</b></span><input id="photoBright" type="range" min="55" max="145" step="1" value="100"></label>
+<label class="slider"><span>カードの透明度<b id="alphaVal">12%</b></span><input id="cardAlpha" type="range" min="0" max="65" step="1" value="12"></label>
+<p class="hint">写真テーマを使っているときは、スライダーを動かすとその場で反映されます。透明度を上げると背景の写真がよく見えますが、文字は読みにくくなります。</p>
 <button class="go" id="makePhoto" hidden>この写真で作る</button>
 <div id="customWrap" hidden>
 <h2>作ったテーマ</h2>
@@ -204,8 +211,9 @@ function alertBar(t){$("new").placeholder=t}
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 
 /* ===== テーマ =====
-   プリセット / プロンプト生成 / 写真生成 の3系統。テーマは設定(cfg)に入れて
-   Firestoreで共有するので、どちらかが変えるとふたりの端末に反映される。
+   プリセット / プロンプト生成 / 写真生成 の3系統。テーマは使う人ごとに選べるよう
+   この端末のlocalStorageだけに保存し、Firestoreでは共有しない。
+   （旧版で共有されていたテーマは、初回だけこの端末に引き継ぐ）
    プロンプト生成は外部AIではなく端末内の解析（APIキーを置かずに済み、オフラインでも動く）。 */
 const SERIF='"Shippori Mincho B1",serif',MARU='"Zen Maru Gothic",sans-serif',DOT='"DotGothic16",sans-serif';
 const THEMES=[
@@ -225,10 +233,42 @@ const THEMES=[
  {id:"mono",name:"モノクロ",bg:"#f2f2f2",bg2:"#e2e2e2",card:"#ffffff",ink:"#1a1a1a",sub:"#666666",line:"#d8d8d8",a:"#222222",b:"#777777",pattern:"grid",r:10},
  {id:"snow",name:"雪",bg:"#eef5fa",bg2:"#d6e8f3",card:"#ffffff",ink:"#24405c",sub:"#6d87a0",line:"#cfe2ef",a:"#3577ad",b:"#d14e72",pattern:"stars"},
  {id:"autumn",name:"紅葉",bg:"#f9ecdc",bg2:"#f0d0a4",card:"#fff8ec",ink:"#4a2c14",sub:"#8f6b4a",line:"#e6cba6",a:"#b84e14",b:"#7a6a14",pattern:"dots",font:SERIF},
- {id:"pixel",name:"ピクセル",bg:"#181828",bg2:"#23233e",card:"#24243c",ink:"#e8f6ff",sub:"#9aa7c7",line:"#3a3a5c",a:"#39d353",b:"#ffcc33",pattern:"grid",font:DOT,r:4,dark:true}
+ {id:"pixel",name:"ピクセル",bg:"#181828",bg2:"#23233e",card:"#24243c",ink:"#e8f6ff",sub:"#9aa7c7",line:"#3a3a5c",a:"#39d353",b:"#ffcc33",pattern:"grid",font:DOT,r:4,dark:true},
+ /* キャラクター・作品系：公式素材は使わず、色と模様で雰囲気だけ寄せている */
+ {id:"minecraft",name:"Minecraft",group:"works",bg:"#e3f0d2",bg2:"#b9dc9c",card:"#fff8ec",ink:"#26351c",sub:"#5d7350",line:"#b9d3a4",a:"#3f8f27",b:"#7d4f24",pattern:"blocks",font:DOT,r:4},
+ {id:"mc-creeper",name:"Minecraft・クリーパー",group:"works",bg:"#e2f2d8",bg2:"#a8d98f",card:"#f6fff0",ink:"#1f3517",sub:"#4f6b45",line:"#a9cf97",a:"#2e7d1e",b:"#1c1c1c",pattern:"blocks",font:DOT,r:4},
+ {id:"mc-enderman",name:"Minecraft・エンダーマン",group:"works",bg:"#14101f",bg2:"#241638",card:"#201832",ink:"#f0eaff",sub:"#a99cc9",line:"#3a2a58",a:"#b45cff",b:"#5ce1e6",pattern:"stars",font:DOT,r:4,dark:true},
+ {id:"poke-pika",name:"ポケモン・ピカチュウ",group:"works",bg:"#fff6d8",bg2:"#ffe38f",card:"#fffdf2",ink:"#4a3a10",sub:"#8a7434",line:"#f0dc9a",a:"#a87b00",b:"#d63a2a",pattern:"dots",r:20},
+ {id:"poke-ball",name:"ポケモン・モンスターボール",group:"works",bg:"#f4f4f6",bg2:"#e0e4ee",card:"#ffffff",ink:"#22242e",sub:"#666c7d",line:"#d5d9e4",a:"#c92424",b:"#2b2f3a",pattern:"stripes",r:20},
+ {id:"poke-gengar",name:"ポケモン・ゲンガー",group:"works",bg:"#1d1430",bg2:"#33205c",card:"#2c2147",ink:"#f1eaff",sub:"#b6a8d9",line:"#46356e",a:"#9a6bff",b:"#ff5a5a",pattern:"stars",dark:true},
+ {id:"ghibli-totoro",name:"ジブリ・トトロ",group:"works",bg:"#e9f2e2",bg2:"#c9e0b4",card:"#fdfdf4",ink:"#2c4028",sub:"#63755c",line:"#c2d8b2",a:"#43703f",b:"#7d6c4a",pattern:"dots",font:SERIF},
+ {id:"ghibli-chihiro",name:"ジブリ・千と千尋",group:"works",bg:"#14232e",bg2:"#23424a",card:"#1e323e",ink:"#f3ead8",sub:"#a8b8ae",line:"#33505a",a:"#e06a4d",b:"#e0aa4d",pattern:"waves",font:SERIF,dark:true},
+ {id:"ghibli-kiki",name:"ジブリ・魔女の宅急便",group:"works",bg:"#eef0f7",bg2:"#d3dbf0",card:"#ffffff",ink:"#26304d",sub:"#66708f",line:"#c9d0e4",a:"#35406b",b:"#c93a3a",pattern:"diag"},
+ {id:"alice",name:"不思議の国のアリス",group:"works",bg:"#eaf4fb",bg2:"#c4e0f2",card:"#ffffff",ink:"#24344d",sub:"#62748f",line:"#bfd9ec",a:"#2f6cb8",b:"#d63a4a",pattern:"checker",font:SERIF},
+ {id:"alice-cheshire",name:"アリス・チェシャ猫",group:"works",bg:"#fdeaf4",bg2:"#f6c3dd",card:"#fff7fb",ink:"#47203a",sub:"#8a5a76",line:"#efc2d8",a:"#c93a86",b:"#6a3fb8",pattern:"stripes",font:SERIF},
+ {id:"alice-queen",name:"アリス・ハートの女王",group:"works",bg:"#fbe9e9",bg2:"#f2c1c1",card:"#fff8f5",ink:"#3d1418",sub:"#7d4a4d",line:"#e8b8b8",a:"#b80f22",b:"#222222",pattern:"checker",font:SERIF,r:10},
+ {id:"jump",name:"少年ジャンプ",group:"works",bg:"#fff3e8",bg2:"#ffc98f",card:"#fffdf8",ink:"#2b1a12",sub:"#7d5f4d",line:"#f0cdb0",a:"#d91f12",b:"#c77400",pattern:"rays",r:10},
+ {id:"jump-goku",name:"ジャンプ・孫悟空",group:"works",bg:"#fff1de",bg2:"#ffd09a",card:"#fffaf2",ink:"#40240f",sub:"#8a6242",line:"#f0cda6",a:"#e05a00",b:"#2456b8",pattern:"rays",r:12},
+ {id:"jump-naruto",name:"ジャンプ・ナルト",group:"works",bg:"#fdf0e2",bg2:"#f8cf9e",card:"#fffaf2",ink:"#38240f",sub:"#7d5f3d",line:"#ecc9a0",a:"#e06a00",b:"#1f3a6b",pattern:"diag",r:12},
+ {id:"jump-gojo",name:"ジャンプ・五条悟",group:"works",bg:"#10182b",bg2:"#1c2c4d",card:"#1a2742",ink:"#eaf2ff",sub:"#9db2d4",line:"#2f4470",a:"#6ec3ff",b:"#e8eef7",pattern:"stars",dark:true},
+ {id:"titan",name:"進撃の巨人",group:"works",bg:"#ece7da",bg2:"#d3c7a8",card:"#f7f3e8",ink:"#33301f",sub:"#6e6a54",line:"#cfc6ab",a:"#4f6136",b:"#8a4a2a",pattern:"wall",font:SERIF,r:8},
+ {id:"titan-eren",name:"進撃・エレン",group:"works",bg:"#e9eddc",bg2:"#cbd8ae",card:"#f8faf0",ink:"#2b331e",sub:"#626b4c",line:"#c3cfa6",a:"#4f6136",b:"#7a4a24",pattern:"wall",font:SERIF,r:8},
+ {id:"titan-mikasa",name:"進撃・ミカサ",group:"works",bg:"#f2ecec",bg2:"#ddcfcf",card:"#fdf8f8",ink:"#33201f",sub:"#755c5c",line:"#d8c2c2",a:"#a81f2a",b:"#2e2a33",pattern:"diag",font:SERIF,r:8},
+ {id:"titan-levi",name:"進撃・リヴァイ",group:"works",bg:"#e9ecec",bg2:"#c9d4d2",card:"#f7fafa",ink:"#22302e",sub:"#5c6e6a",line:"#bccbc8",a:"#3f5a54",b:"#8a94a0",pattern:"grid",font:SERIF,r:6},
+ {id:"onepiece",name:"ワンピース",group:"works",bg:"#e6f4f8",bg2:"#aed9ec",card:"#fffaf0",ink:"#17324a",sub:"#527a92",line:"#b7d8e6",a:"#c93325",b:"#a87b00",pattern:"waves"},
+ {id:"op-luffy",name:"ワンピース・ルフィ",group:"works",bg:"#fdf0e4",bg2:"#f8d3a3",card:"#fffaf2",ink:"#40240f",sub:"#8a6242",line:"#f0cda6",a:"#c93325",b:"#a87b00",pattern:"waves"},
+ {id:"op-zoro",name:"ワンピース・ゾロ",group:"works",bg:"#e6f0e6",bg2:"#bcd8bc",card:"#f8fcf8",ink:"#1f3320",sub:"#547054",line:"#b5d2b5",a:"#1e7a34",b:"#222222",pattern:"diag",r:10},
+ {id:"op-chopper",name:"ワンピース・チョッパー",group:"works",bg:"#fdf0f3",bg2:"#f6cfda",card:"#fff8fa",ink:"#452430",sub:"#8a5f6e",line:"#efc6d2",a:"#d94f7e",b:"#7d4f24",pattern:"dots",r:20},
+ {id:"mario",name:"スーパーマリオ",group:"works",bg:"#e3f2fd",bg2:"#aedcff",card:"#ffffff",ink:"#26324a",sub:"#5f7191",line:"#bcd7f2",a:"#d92b1f",b:"#2456c8",pattern:"blocks",r:12},
+ {id:"mario-luigi",name:"マリオ・ルイージ",group:"works",bg:"#e6f4e6",bg2:"#b2dfb2",card:"#f8fdf8",ink:"#1f3820",sub:"#527052",line:"#b0d8b0",a:"#1e9e2e",b:"#2456c8",pattern:"blocks",r:12},
+ {id:"mario-peach",name:"マリオ・ピーチ姫",group:"works",bg:"#fdf0f5",bg2:"#f8cfe0",card:"#fff8fb",ink:"#452233",sub:"#8a5f72",line:"#efc6d8",a:"#e0568a",b:"#c79a00",pattern:"dots",r:20},
+ {id:"doraemon",name:"ドラえもん",group:"works",bg:"#e8f6fd",bg2:"#bde6fa",card:"#ffffff",ink:"#1d3550",sub:"#55748f",line:"#b8dcee",a:"#0e8fd0",b:"#d63a2a",pattern:"dots",r:20},
+ {id:"dora-dorami",name:"ドラえもん・ドラミ",group:"works",bg:"#fdf6e0",bg2:"#f8e39a",card:"#fffdf2",ink:"#453a10",sub:"#8a7434",line:"#efdc9e",a:"#c79a00",b:"#d63a2a",pattern:"dots",r:20},
+ {id:"splatoon",name:"スプラトゥーン",group:"works",bg:"#191423",bg2:"#2a1a3e",card:"#28203d",ink:"#f5f0ff",sub:"#b3a6d1",line:"#453a63",a:"#ff4fd8",b:"#9be815",pattern:"confetti",dark:true,r:14},
+ {id:"spla-inkling",name:"スプラ・インクリング",group:"works",bg:"#171426",bg2:"#2b1a4d",card:"#262040",ink:"#f5f0ff",sub:"#b3a6d1",line:"#453a63",a:"#ff7a1a",b:"#1ac8ff",pattern:"confetti",dark:true,r:14},
 ];
 let curTheme=null,pendingPhoto=null;
-const THEME_VARS=["--bg","--bg2","--card","--sheet","--ink","--sub","--line","--font","--r","--deco","--deco-size","--deco-pos"];
+const THEME_VARS=["--bg","--bg2","--card","--sheet","--ink","--sub","--line","--font","--r","--deco","--deco-size","--deco-pos","--photo-bright"];
 const rgba=(hex,al)=>{const n=parseInt(hex.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${al})`};
 function decoFor(t){
   const A=rgba(t.a,.16),B=rgba(t.b,.14);
@@ -240,6 +280,10 @@ function decoFor(t){
     case "waves":return{img:`repeating-linear-gradient(172deg,transparent 0 32px,${A} 32px 35px,transparent 35px 58px,${B} 58px 60px)`,size:"auto",pos:"0 0"};
     case "grid":return{img:`linear-gradient(${rgba(t.a,.09)} 1px,transparent 1px),linear-gradient(90deg,${rgba(t.a,.09)} 1px,transparent 1px)`,size:"28px 28px",pos:"0 0"};
     case "diag":return{img:`repeating-linear-gradient(112deg,transparent 0 17px,${A} 17px 19px)`,size:"auto",pos:"0 0"};
+    case "checker":return{img:`conic-gradient(${rgba(t.a,.10)} 25%,transparent 0 50%,${rgba(t.a,.10)} 0 75%,transparent 0)`,size:"36px 36px",pos:"0 0"};
+    case "blocks":return{img:`linear-gradient(45deg,${A} 25%,transparent 25% 75%,${A} 75%),linear-gradient(45deg,${B} 25%,transparent 25% 75%,${B} 75%)`,size:"32px 32px",pos:"0 0,16px 16px"};
+    case "rays":return{img:`repeating-conic-gradient(from -90deg at 50% -30%,${rgba(t.a,.13)} 0 5deg,transparent 5deg 11deg)`,size:"auto",pos:"0 0"};
+    case "wall":return{img:`linear-gradient(${rgba(t.a,.14)} 2px,transparent 2px),linear-gradient(90deg,${rgba(t.a,.14)} 2px,transparent 2px),linear-gradient(90deg,${rgba(t.a,.14)} 2px,transparent 2px)`,size:"56px 28px,56px 28px,56px 28px",pos:"0 0,0 0,28px 14px"};
     default:return{img:"none",size:"auto",pos:"0 0"};
   }
 }
@@ -255,8 +299,17 @@ function applyTheme(t){
       const ov=t.dark?"linear-gradient(rgba(8,10,22,.52),rgba(8,10,22,.34))":"linear-gradient(rgba(255,255,255,.58),rgba(255,255,255,.38))";
       deco={img:`${ov},url("${t.photo}")`,size:"cover,cover",pos:"center,center"};
     }else deco=decoFor(t);
-    const vars={"--bg":t.bg,"--bg2":t.bg2||t.bg,"--card":t.card,"--sheet":t.sheet||t.bg,"--ink":t.ink,"--sub":t.sub,"--line":t.line,
-      "--font":t.font||MARU,"--r":(t.r||18)+"px","--deco":deco.img,"--deco-size":deco.size,"--deco-pos":deco.pos};
+    /* 写真テーマはカードの透明度を調整できる。旧保存分はrgba文字列から色を取り出す */
+    let card=t.card,sheet=t.sheet||t.bg;
+    const rgbOf=(v,fb)=>{const m=/rgba?\((\d+),(\d+),(\d+)/.exec(v||"");return m?m[1]+","+m[2]+","+m[3]:fb};
+    if(t.photo){
+      const alpha=Math.round((1-Math.min(65,Math.max(0,t.transparency!=null?t.transparency:(t.dark?16:12)))/100)*100)/100;
+      card=`rgba(${t.cardRgb||rgbOf(t.card,t.dark?"18,20,36":"255,255,255")},${alpha})`;
+      sheet=`rgba(${t.sheetRgb||rgbOf(t.sheet,t.dark?"16,18,32":"255,255,255")},${Math.min(.98,Math.round((alpha+.08)*100)/100)})`;
+    }
+    const vars={"--bg":t.bg,"--bg2":t.bg2||t.bg,"--card":card,"--sheet":sheet,"--ink":t.ink,"--sub":t.sub,"--line":t.line,
+      "--font":t.font||MARU,"--r":(t.r||18)+"px","--deco":deco.img,"--deco-size":deco.size,"--deco-pos":deco.pos,
+      "--photo-bright":String((t.photo&&t.usePhotoBg!==false?(t.brightness||100):100)/100)};
     for(const k in vars)r.style.setProperty(k,vars[k]);
     r.style.colorScheme=t.dark?"dark":"light";
     try{localStorage.setItem("theme",JSON.stringify({id:t.id,vars,dark:!!t.dark}))}catch(e){
@@ -265,24 +318,19 @@ function applyTheme(t){
   }
   if(!$("theme").hidden)drawThemeGrids();
 }
-async function selectTheme(t,addCustom){
+function saveCustomThemes(){
+  try{localStorage.setItem("customThemes",JSON.stringify(cfg.customThemes||[]))}catch(e){}
+}
+function selectTheme(t,addCustom){
+  /* テーマはこの端末だけのもの。担当色の共有設定(cfg.colors)も書き換えない */
   t={...t,sync:$("syncColors").checked};
   if(addCustom){
     /* 写真テーマは容量が大きいので最新1件だけ残す */
     cfg.customThemes=[t,...(cfg.customThemes||[]).filter(x=>x.id!==t.id&&!(t.photo&&x.photo))].slice(0,12);
+    saveCustomThemes();
   }
-  cfg.theme=t;
-  if(t.sync&&t.a)cfg.colors=[t.a,t.b];
   applyTheme(t);render();
-  const hint=$("themeHint");
-  if(db&&ready){
-    try{
-      const payload={theme:t,colors:cfg.colors};
-      if(addCustom)payload.customThemes=cfg.customThemes;
-      await db.doc("app/settings").set(payload,{merge:true});
-      hint.textContent="「"+t.name+"」をふたりの端末に反映しました。";
-    }catch(e){hint.textContent="この端末には保存しましたが、共有できませんでした。通信か写真の大きさを確認してください。"}
-  }else hint.textContent="この端末に保存しました。ログインするとふたりで共有されます。";
+  $("themeHint").textContent="「"+t.name+"」をこの端末に反映しました。相手のテーマは変わりません。";
 }
 function themeCard(t,custom){
   const wrap=el("div","thWrap"),b=el("button","th"+(curTheme&&curTheme.id===t.id?" on":""));
@@ -295,22 +343,35 @@ function themeCard(t,custom){
   wrap.append(b);
   if(custom){
     const del=el("button","thDel","×");del.setAttribute("aria-label",t.name+"を一覧から消す");
-    del.onclick=async e=>{e.stopPropagation();
-      cfg.customThemes=(cfg.customThemes||[]).filter(x=>x.id!==t.id);drawThemeGrids();
-      if(db&&ready)try{await db.doc("app/settings").set({customThemes:cfg.customThemes},{merge:true})}catch(err){}};
+    del.onclick=e=>{e.stopPropagation();
+      cfg.customThemes=(cfg.customThemes||[]).filter(x=>x.id!==t.id);saveCustomThemes();drawThemeGrids()};
     wrap.append(del);
   }
   return wrap;
 }
 function drawThemeGrids(){
-  $("themeGrid").replaceChildren(...THEMES.map(t=>themeCard(t,false)));
+  const nodes=[];
+  for(const[g,label]of[["basic","ベーシック"],["works","キャラクター・作品"]]){
+    nodes.push(el("div","thGroup",label));
+    nodes.push(...THEMES.filter(t=>(t.group||"basic")===g).map(t=>themeCard(t,false)));
+  }
+  $("themeGrid").replaceChildren(...nodes);
   const list=cfg.customThemes||[];
   $("customWrap").hidden=!list.length;
   $("customGrid").replaceChildren(...list.map(t=>themeCard(t,true)));
 }
+function syncPhotoSliders(){
+  const t=curTheme&&curTheme.photo?curTheme:null;
+  $("photoBright").value=t?(t.brightness||100):100;
+  $("cardAlpha").value=t?(t.transparency!=null?t.transparency:(t.dark?16:12)):12;
+  $("brightVal").textContent=$("photoBright").value+"%";
+  $("alphaVal").textContent=$("cardAlpha").value+"%";
+  if(t)$("photoBg").checked=t.usePhotoBg!==false;
+}
 $("themeBtn").onclick=()=>{
   if(curTheme&&curTheme.sync!=null)$("syncColors").checked=curTheme.sync!==false;
-  $("themeHint").textContent=ready?"選ぶと、ふたりの端末どちらにも反映されます。":"ログイン前なので、この端末だけに保存されます。";
+  $("themeHint").textContent="テーマはこの端末だけに反映されます。相手のテーマは変わりません。";
+  syncPhotoSliders();
   drawThemeGrids();$("theme").hidden=false;
 };
 $("syncColors").onchange=()=>{if(curTheme)selectTheme(curTheme,false)};
@@ -436,10 +497,10 @@ function extractPalette(data){
   const avgHex="#"+avg.map(v=>Math.round(v).toString(16).padStart(2,"0")).join("");
   const[ah]=rgbToHsl(...avg);
   if(dark)return{dark:true,bg:mixHex(mixHex(avgHex,"#0b0e1c",.55),a,.12),bg2:mixHex(mixHex(avgHex,"#0b0e1c",.3),a,.1),
-    card:"rgba(18,20,36,.84)",sheet:"rgba(16,18,32,.94)",ink:"#f2f3ff",sub:"#b9bedd",
+    card:"rgba(18,20,36,.84)",cardRgb:"18,20,36",sheet:"rgba(16,18,32,.94)",sheetRgb:"16,18,32",ink:"#f2f3ff",sub:"#b9bedd",
     line:mixHex(avgHex,"#ffffff",.25),a,b};
   return{bg:mixHex(mixHex(avgHex,"#ffffff",.72),a,.14),bg2:mixHex(mixHex(avgHex,"#ffffff",.45),a,.12),
-    card:"rgba(255,255,255,.88)",sheet:"rgba(255,255,255,.94)",ink:hslToHex(ah,35,16),
+    card:"rgba(255,255,255,.88)",cardRgb:"255,255,255",sheet:"rgba(255,255,255,.94)",sheetRgb:"255,255,255",ink:hslToHex(ah,35,16),
     sub:hslToHex(ah,22,38),line:mixHex(avgHex,"#ffffff",.45),a,b};
 }
 $("themePhoto").onchange=e=>{
@@ -459,25 +520,41 @@ $("makePhoto").onclick=()=>{
   if(!pal){$("themeHint").textContent="この写真からは色を読み取れませんでした。別の写真で試してください。";return}
   let photo="";
   if($("photoBg").checked){
-    /* Firestoreの1ドキュメント上限に収まるよう、大きさを見ながら圧縮する */
+    /* localStorageの容量に収まるよう、大きさを見ながら圧縮する */
     let scale=Math.min(1,800/Math.max(img.width,img.height)),q=.72;
     for(let k=0;k<8;k++){
       const c=el("canvas");c.width=Math.max(1,img.width*scale);c.height=Math.max(1,img.height*scale);
       c.getContext("2d").drawImage(img,0,0,c.width,c.height);
       photo=c.toDataURL("image/jpeg",q);
-      if(photo.length<300000)break; /* テーマ本体と一覧の2か所に入るので控えめに */
+      if(photo.length<300000)break; /* 端末内に複数コピー入るので控えめに */
       if(q>.4)q-=.12;else scale*=.75;
     }
   }
   selectTheme({id:"photo"+Date.now().toString(36),name:(name||"写真").slice(0,18),
-    pattern:"dots",photo,usePhotoBg:$("photoBg").checked,...pal},true);
+    pattern:"dots",photo,usePhotoBg:$("photoBg").checked,
+    brightness:+$("photoBright").value,transparency:+$("cardAlpha").value,...pal},true);
 };
 $("photoBg").onchange=()=>{
   if(curTheme&&curTheme.photo)selectTheme({...curTheme,usePhotoBg:$("photoBg").checked},false);
 };
+/* 明るさ・透明度：写真テーマ使用中はその場で反映して保存、作成前はプレビューに反映 */
+function photoSliderChanged(){
+  $("brightVal").textContent=$("photoBright").value+"%";
+  $("alphaVal").textContent=$("cardAlpha").value+"%";
+  $("photoPrev").style.filter=`brightness(${$("photoBright").value}%)`;
+  if(curTheme&&curTheme.photo){
+    const t={...curTheme,brightness:+$("photoBright").value,transparency:+$("cardAlpha").value};
+    cfg.customThemes=(cfg.customThemes||[]).map(x=>x.id===t.id?t:x);
+    saveCustomThemes();
+    applyTheme(t);
+  }
+}
+$("photoBright").oninput=photoSliderChanged;
+$("cardAlpha").oninput=photoSliderChanged;
 
 function render(){
-  const cols=(!ready&&curTheme&&curTheme.sync!==false&&curTheme.a)?[curTheme.a,curTheme.b]:cfg.colors;
+  /* 担当色は共有設定が基本。テーマに合わせる設定のときだけ、この端末の表示を上書きする */
+  const cols=(curTheme&&!curTheme.auto&&curTheme.sync!==false&&curTheme.a)?[curTheme.a,curTheme.b]:cfg.colors;
   document.documentElement.style.setProperty("--a",cols[0]);
   document.documentElement.style.setProperty("--b",cols[1]);
   if(tab!=="deeds"&&!cfg.lists.some(l=>l.id===tab))tab=cfg.lists[0].id;
@@ -686,12 +763,14 @@ $("sSave").onclick=async()=>{
   me=$("sMe").value;try{localStorage.setItem("me",me)}catch(e){}
   if(!ready){$("set").hidden=true;return}
   const lists=[...$("sLists").children].map(n=>({id:n.dataset.id,name:n.value.trim()||(items.some(i=>i.list===n.dataset.id)?cfg.lists.find(l=>l.id===n.dataset.id).name:"")})).filter(l=>l.name);
-  const next={names:[$("nA").value.trim()||"わたし",$("nB").value.trim()||"あなた"],colors:[$("cA").value,$("cB").value],lists:lists.length?lists:cfg.lists,theme:cfg.theme||null,customThemes:cfg.customThemes||[]};
+  const next={names:[$("nA").value.trim()||"わたし",$("nB").value.trim()||"あなた"],colors:[$("cA").value,$("cB").value],lists:lists.length?lists:cfg.lists};
   if(await run(()=>db.doc("app/settings").set(next,{merge:true})))$("set").hidden=true;
 };
 document.querySelectorAll(".close").forEach(b=>b.onclick=()=>b.closest(".sheet").hidden=true);
 
-try{const saved=JSON.parse(localStorage.getItem("themeObj")||"null");if(saved)applyTheme(saved)}catch(e){}
+let hadLocalTheme=false,hadLocalCustom=false;
+try{const saved=JSON.parse(localStorage.getItem("themeObj")||"null");if(saved){hadLocalTheme=true;applyTheme(saved)}}catch(e){}
+try{const list=JSON.parse(localStorage.getItem("customThemes")||"null");if(Array.isArray(list)){hadLocalCustom=true;cfg.customThemes=list}}catch(e){}
 render();
 (()=>{
   if(!FIREBASE_CONFIG){say("Firebaseの設定がまだ入っていません。");return}
@@ -706,8 +785,13 @@ render();
     started=true;db=firebase.firestore();
     const fail=()=>say("読み込めません。Firestoreのルールのメールアドレスを確認してください。");
     db.doc("app/settings").onSnapshot({includeMetadataChanges:true},s=>{
+      const localCustom=cfg.customThemes;
       if(s.exists)cfg={...cfg,...s.data()};
-      if(cfg.theme&&JSON.stringify(cfg.theme)!==JSON.stringify(curTheme))applyTheme(cfg.theme);
+      cfg.customThemes=localCustom; /* 作ったテーマはこの端末のもの */
+      /* 旧版で共有されていたテーマ・一覧は、端末に何もない初回だけ引き継ぐ */
+      if(!hadLocalTheme&&cfg.theme){hadLocalTheme=true;applyTheme(cfg.theme)}
+      if(!hadLocalCustom&&Array.isArray(s.data()&&s.data().customThemes)&&s.data().customThemes.length){
+        hadLocalCustom=true;cfg.customThemes=s.data().customThemes;saveCustomThemes()}
       if(!$("theme").hidden)drawThemeGrids();
       if(!s.metadata.fromCache&&!ready){ready=true;if(!me)openSet()}
       render()},fail);
