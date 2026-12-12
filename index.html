@@ -43,11 +43,15 @@ nav .on{background:var(--ink);color:var(--bg);font-weight:700}
 label{font-size:14px;color:var(--sub);display:grid;gap:4px}
 .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}
 #prev{max-width:100%;border-radius:12px}
+.seg{display:flex;gap:8px;justify-content:center;align-items:center}
+.seg .on{background:var(--ink);color:var(--bg);font-weight:700}
+.score{display:flex;justify-content:space-between;font-size:20px;font-weight:700}
+.bar{display:flex;height:24px;border-radius:99px;overflow:hidden;background:var(--line)}
 </style>
 </head>
 <body>
 <main>
-<header><h1>ふたりごと</h1><button id="cfg">設定</button></header>
+<header><h1>ふたりごと</h1><span><button id="pts">得点</button> <button id="cfg">設定</button></span></header>
 <nav id="tabs"></nav>
 <p id="msg" role="status">読み込み中…</p>
 <div id="list"></div>
@@ -65,6 +69,16 @@ label{font-size:14px;color:var(--sub);display:grid;gap:4px}
 <img id="prev" alt="添付した写真">
 <a class="btn" id="cal" target="_blank" rel="noopener">保存済みの予定をGoogleカレンダーに追加</a>
 <div class="row"><button id="del">削除</button><button class="close">閉じる</button><button class="go" id="save">保存</button></div>
+</div></div>
+
+<div class="sheet" id="score" hidden><div>
+<div class="seg" id="units"><button data-u="week">週</button><button data-u="month">月</button><button data-u="year">年</button></div>
+<div class="seg"><button id="prevP" aria-label="前の期間">◀</button><b id="period"></b><button id="nextP" aria-label="次の期間">▶</button></div>
+<div class="score" id="sa" style="color:var(--a)"></div>
+<div class="score" id="sb" style="color:var(--b)"></div>
+<div class="bar"><span id="ba" style="background:var(--a)"></span><span id="bb" style="background:var(--b)"></span></div>
+<p id="total" style="text-align:center;margin:0"></p>
+<button class="close">閉じる</button>
 </div></div>
 
 <div class="sheet" id="set" hidden><div>
@@ -122,20 +136,51 @@ function render(){
     return r}));
   if(ready)say(rows.length?"":"まだ何もありません。下の欄から追加してください。");
   $("clear").hidden=!rows.some(i=>i.done);
+  if(!$("score").hidden)drawScore();
 }
 const pad=n=>String(n).padStart(2,"0");
 const local=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 function toggle(i){
-  const ref=db.collection("items").doc(i.id);
+  const ref=db.collection("items").doc(i.id),batch=db.batch();
+  const entry={by:i.who==="ab"?(me||"a"):i.who,at:Date.now()};
   if(!i.done&&i.repeat&&i.due){
     const base=new Date(i.due);let d,k=0;
     do{k++;d=new Date(base);
       if(i.repeat==="monthly"){d.setDate(1);d.setMonth(base.getMonth()+k);d.setDate(Math.min(base.getDate(),new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}
       else d.setDate(base.getDate()+k*(i.repeat==="daily"?1:7));
     }while(d<new Date());
-    run(()=>ref.update({due:local(d)}));
-  }else run(()=>ref.update({done:!i.done}));
+    batch.update(ref,{due:local(d)});
+    batch.set(db.collection("logs").doc(i.id+"_"+i.due),entry);
+  }else{
+    batch.update(ref,{done:!i.done});
+    const l=db.collection("logs").doc(i.id);
+    i.done?batch.delete(l):batch.set(l,entry);
+  }
+  run(()=>batch.commit());
 }
+
+let logs=[],unit="week",off=0;
+function range(){
+  const n=new Date(),y=n.getFullYear(),m=n.getMonth();
+  if(unit==="week"){const f=new Date(y,m,n.getDate()-(n.getDay()+6)%7+off*7);return[f,new Date(f.getFullYear(),f.getMonth(),f.getDate()+7)]}
+  if(unit==="month")return[new Date(y,m+off,1),new Date(y,m+off+1,1)];
+  return[new Date(y+off,0,1),new Date(y+off+1,0,1)];
+}
+function drawScore(){
+  const[f,t]=range(),hit=logs.filter(l=>l.at>=f&&l.at<t);
+  const na=hit.filter(l=>l.by==="a").length,nb=hit.filter(l=>l.by==="b").length,all=na+nb;
+  const pa=all?Math.round(na/all*100):0,pb=all?100-pa:0,md=d=>(d.getMonth()+1)+"/"+d.getDate();
+  $("period").textContent=unit==="year"?f.getFullYear()+"年":unit==="month"?f.getFullYear()+"年"+(f.getMonth()+1)+"月":f.getFullYear()+"/"+md(f)+"〜"+md(new Date(t-1));
+  for(const[id,w,n,p] of [["sa","a",na,pa],["sb","b",nb,pb]])$(id).replaceChildren(el("span","",name(w)),el("span","",n+"点 ("+p+"%)"));
+  $("ba").style.width=pa+"%";$("bb").style.width=pb+"%";
+  $("total").textContent="合計 "+all+"点";
+  $("nextP").disabled=off>=0;
+  for(const u of $("units").children)u.className=u.dataset.u===unit?"on":"";
+}
+$("pts").onclick=()=>{off=0;drawScore();$("score").hidden=false};
+for(const u of document.querySelectorAll("#units button"))u.onclick=()=>{unit=u.dataset.u;off=0;drawScore()};
+$("prevP").onclick=()=>{off--;drawScore()};
+$("nextP").onclick=()=>{off++;drawScore()};
 async function add(){
   const text=$("new").value.trim();if(!text)return;
   if(await run(()=>db.collection("items").add({list:tab,text,who,done:false,due:"",repeat:"",note:"",photo:"",at:Date.now()})))$("new").value="";
@@ -210,6 +255,7 @@ render();
       if(!s.metadata.fromCache&&!ready){ready=true;if(!me)openSet()}
       render()},fail);
     db.collection("items").onSnapshot(q=>{items=q.docs.map(d=>({...d.data(),id:d.id}));render()},fail);
+    db.collection("logs").onSnapshot(q=>{logs=q.docs.map(d=>d.data());render()},fail);
   });
 })();
 </script>
