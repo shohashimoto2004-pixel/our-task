@@ -123,6 +123,8 @@ label{font-size:14px;color:var(--sub);display:grid;gap:4px}
 <div class="score" id="sb" style="color:var(--b)"></div>
 <div class="bar"><span id="ba" style="background:var(--a)"></span><span id="bb" style="background:var(--b)"></span></div>
 <p id="total" style="text-align:center;margin:0"></p>
+<button id="resetP"></button>
+<button id="resetAll"></button>
 <button class="close">閉じる</button>
 </div></div>
 
@@ -221,6 +223,18 @@ function range(){
   if(unit==="month")return[new Date(y,m+off,1),new Date(y,m+off+1,1)];
   return[new Date(y+off,0,1),new Date(y+off+1,0,1)];
 }
+let armedId="";
+function disarm(){armedId="";$("resetP").textContent="表示中の期間の得点を消す";$("resetAll").textContent="全部の得点をリセット"}
+for(const id of["resetP","resetAll"])$(id).onclick=async()=>{
+  if(armedId!==id){disarm();armedId=id;$(id).textContent="記録ごと消えます。もう一度押すと実行";return}
+  const[f,t]=range(),hit=id==="resetAll"?deeds:deeds.filter(l=>l.at>=f&&l.at<t);
+  disarm();
+  for(let i=0;i<hit.length;i+=400){
+    const batch=db.batch();
+    hit.slice(i,i+400).forEach(x=>batch.delete(db.collection("deeds").doc(x.id)));
+    if(!await run(()=>batch.commit())){$(id).textContent="消せませんでした";return}
+  }
+};
 function drawScore(){
   const[f,t]=range(),hit=deeds.filter(l=>l.at>=f&&l.at<t);
   const na=hit.filter(l=>l.by==="a").length,nb=hit.filter(l=>l.by==="b").length,all=na+nb;
@@ -230,6 +244,7 @@ function drawScore(){
   $("ba").style.width=pa+"%";$("bb").style.width=pb+"%";
   $("total").textContent="合計 "+all+"点";
   $("nextP").disabled=off>=0;
+  disarm();
   for(const u of $("units").children)u.className=u.dataset.u===unit?"on":"";
 }
 let events=[],month=new Date(),day="",editing=null;
