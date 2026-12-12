@@ -6,15 +6,20 @@
 <title>ふたりごと</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ふたりごと">
-<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Shippori+Mincho+B1:wght@500;700&family=DotGothic16&display=swap" rel="stylesheet">
+<script>/* 前回のテーマを描画前に当てて、色のちらつきを防ぐ */
+try{const t=JSON.parse(localStorage.getItem("theme")||"null");if(t&&t.vars){const r=document.documentElement;for(const k in t.vars)if(/^--[a-z0-9-]+$/.test(k))r.style.setProperty(k,t.vars[k]);if(t.dark)r.style.colorScheme="dark"}}catch(e){}
+</script>
 <style>
-:root{--bg:#eef0f7;--card:#fff;--ink:#27244a;--sub:#6f6c8c;--line:#dcdeea;--a:#0f8f86;--b:#e0567a;box-sizing:border-box;color-scheme:light;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1a1930;--card:#262544;--ink:#eeedfa;--sub:#a7a5c6;--line:#3a3960;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#1a1930;--card:#262544;--ink:#eeedfa;--sub:#a7a5c6;--line:#3a3960;color-scheme:dark}
+:root{--bg:#eef0f7;--bg2:#eef0f7;--card:#fff;--sheet:#eef0f7;--ink:#27244a;--sub:#6f6c8c;--line:#dcdeea;--a:#0f8f86;--b:#e0567a;--font:"Zen Maru Gothic",sans-serif;--r:18px;--deco:none;--deco-size:auto;--deco-pos:0 0;box-sizing:border-box;color-scheme:light;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1a1930;--bg2:#1a1930;--card:#262544;--sheet:#1a1930;--ink:#eeedfa;--sub:#a7a5c6;--line:#3a3960;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#1a1930;--bg2:#1a1930;--card:#262544;--sheet:#1a1930;--ink:#eeedfa;--sub:#a7a5c6;--line:#3a3960;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Zen Maru Gothic",sans-serif}
+body{margin:0;background:linear-gradient(165deg,var(--bg),var(--bg2));color:var(--ink);font:500 16px/1.5 var(--font)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:var(--deco);background-size:var(--deco-size);background-position:var(--deco-pos);background-repeat:repeat}
 main{max-width:520px;margin:auto;padding:16px 16px 150px}
-header{display:flex;justify-content:space-between;align-items:center}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+header span{display:flex;gap:6px;flex-wrap:wrap}
 h1{font-size:26px;font-weight:900;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 button,.btn{border:0;background:var(--card);border-radius:99px;padding:8px 16px;cursor:pointer;text-decoration:none;color:var(--ink)}
@@ -24,8 +29,8 @@ nav{display:flex;gap:8px;overflow-x:auto;padding:14px 0}
 nav button{white-space:nowrap}
 nav .on{background:var(--ink);color:var(--bg);font-weight:700}
 #msg{color:var(--sub);font-size:14px}
-.item{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:18px;padding:12px;margin-bottom:8px}
-.ck{flex:none;width:34px;height:34px;padding:0;border-radius:50%;position:relative;color:#fff;font-weight:900}
+.item{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:var(--r);padding:12px;margin-bottom:8px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.ck{flex:none;width:34px;height:34px;padding:0;border-radius:50%;position:relative;color:var(--bg);font-weight:900}
 .ck::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--card)}
 .done .ck::after{display:none}
 .body{flex:1;min-width:0;cursor:pointer;background:none;text-align:left;padding:0;border-radius:0;overflow-wrap:anywhere}
@@ -33,13 +38,29 @@ nav .on{background:var(--ink);color:var(--bg);font-weight:700}
 .body .late{color:var(--b);font-weight:700}
 .done .t{text-decoration:line-through;color:var(--sub)}
 .item img{width:56px;height:56px;object-fit:cover;border-radius:10px}
-#add{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+#add{position:fixed;left:0;right:0;bottom:0;background:var(--sheet);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
 #add div{display:flex;gap:8px;max-width:520px;margin:auto}
 #add button{flex:none}
 .go{background:var(--ink);color:var(--bg);font-weight:700}
 .sheet{position:fixed;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center;z-index:5}
 .sheet[hidden]{display:none}
-.sheet>div{background:var(--bg);width:100%;max-width:520px;max-height:90%;overflow:auto;border-radius:24px 24px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));display:grid;gap:10px}
+.sheet>div{background:var(--sheet);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);width:100%;max-width:520px;max-height:90%;overflow:auto;border-radius:24px 24px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));display:grid;gap:10px}
+#themeGrid,#customGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.th{padding:0;overflow:hidden;text-align:left;border-radius:14px;border:2px solid transparent;background:var(--card)}
+.th .pv{display:block;height:52px;position:relative}
+.th .pv i{position:absolute;bottom:6px;width:16px;height:16px;border-radius:50%;border:2px solid #fff9}
+.th .pv i:first-child{left:8px}.th .pv i:last-child{left:28px}
+.th .nm{display:block;padding:6px 8px;font-size:13px;font-weight:700;overflow-wrap:anywhere}
+.th.on{border-color:var(--a);outline:2px solid var(--a)}
+.thWrap{position:relative}
+.thDel{position:absolute;top:4px;right:4px;width:26px;height:26px;padding:0;border-radius:50%;background:#0007;color:#fff;font-size:14px;line-height:1}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{font-size:13px;padding:6px 10px;border:1px solid var(--line)}
+.hint{font-size:13px;color:var(--sub);margin:0}
+.check{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px}
+.check input{width:auto}
+#photoPrev{max-width:100%;max-height:180px;object-fit:cover;border-radius:12px}
+h2{font-size:17px;margin:8px 0 0}
 label{font-size:14px;color:var(--sub);display:grid;gap:4px}
 .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}
 #prev{max-width:100%;border-radius:12px}
@@ -47,7 +68,7 @@ label{font-size:14px;color:var(--sub);display:grid;gap:4px}
 .seg .on{background:var(--ink);color:var(--bg);font-weight:700}
 .score{display:flex;justify-content:space-between;font-size:20px;font-weight:700}
 .bar{display:flex;height:24px;border-radius:99px;overflow:hidden;background:var(--line)}
-#plan>div{height:100%;max-height:100%;border-radius:0;background:var(--card);padding:calc(10px + env(safe-area-inset-top,0px)) 0 calc(8px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:6px;overflow:hidden}
+#plan>div{height:100%;max-height:100%;border-radius:0;background:var(--sheet);padding:calc(10px + env(safe-area-inset-top,0px)) 0 calc(8px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:6px;overflow:hidden}
 #plan .row{padding:0 12px;align-items:center}
 #month{font-size:22px;color:var(--b)}
 #wdays,.bg,.fg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
@@ -71,7 +92,7 @@ label{font-size:14px;color:var(--sub);display:grid;gap:4px}
 </head>
 <body>
 <main>
-<header><h1>ふたりごと</h1><span><button id="planBtn">予定</button> <button id="pts">得点</button> <button id="cfg">設定</button></span></header>
+<header><h1>ふたりごと</h1><span><button id="planBtn">予定</button><button id="pts">得点</button><button id="themeBtn" aria-label="テーマを選ぶ">テーマ</button><button id="cfg">設定</button></span></header>
 <nav id="tabs"></nav>
 <p id="msg" role="status">読み込み中…</p>
 <div id="list"></div>
@@ -128,6 +149,29 @@ label{font-size:14px;color:var(--sub);display:grid;gap:4px}
 <button class="close">閉じる</button>
 </div></div>
 
+<div class="sheet" id="theme" hidden><div>
+<b style="font-size:19px">テーマ</b>
+<p class="hint" id="themeHint">選ぶと、ふたりの端末どちらにも反映されます。</p>
+<label class="check"><input type="checkbox" id="syncColors" checked>ふたりの色もテーマに合わせる</label>
+<div id="themeGrid"></div>
+<h2>言葉から作る</h2>
+<p class="hint">見たい雰囲気を書くと、その場で色と模様を組み立ててテーマにします。同じ言葉なら毎回同じテーマになります。</p>
+<label>プロンプト<textarea id="prompt" rows="2" placeholder="例：雨上がりの京都、抹茶と夕日"></textarea></label>
+<div class="chips" id="promptChips"></div>
+<button class="go" id="makePrompt">この雰囲気で作る</button>
+<h2>写真から作る</h2>
+<p class="hint">写真の色を読み取ってテーマにします。背景に使うと、写真はふたりのFirebaseにも保存されます。</p>
+<label>写真を選ぶ<input id="themePhoto" type="file" accept="image/*"></label>
+<img id="photoPrev" alt="選んだ写真" hidden>
+<label class="check"><input type="checkbox" id="photoBg" checked>写真を背景に使う</label>
+<button class="go" id="makePhoto" hidden>この写真で作る</button>
+<div id="customWrap" hidden>
+<h2>作ったテーマ</h2>
+<div id="customGrid"></div>
+</div>
+<button class="close">閉じる</button>
+</div></div>
+
 <div class="sheet" id="set" hidden><div>
 <label>この端末を使うのは<select id="sMe"><option value="a">1人目</option><option value="b">2人目</option></select></label>
 <label>1人目の名前と色<input id="nA"><input id="cA" type="color"></label>
@@ -149,7 +193,7 @@ label{font-size:14px;color:var(--sub);display:grid;gap:4px}
 <script>
 const FIREBASE_CONFIG={apiKey:"AIzaSyCe1aQOqHkSj99lEAzdVBuYIvR5apZsQDg",authDomain:"our-task-27342.firebaseapp.com",projectId:"our-task-27342",storageBucket:"our-task-27342.firebasestorage.app",messagingSenderId:"1083898025151",appId:"1:1083898025151:web:ecf09d491346c82631e20a"};
 const $=id=>document.getElementById(id);
-let db,items=[],cfg={names:["わたし","あなた"],colors:["#0f8f86","#e0567a"],lists:[{id:"buy",name:"買い物"},{id:"go",name:"行きたい"},{id:"todo",name:"やること"}]};
+let db,items=[],cfg={names:["わたし","あなた"],colors:["#0f8f86","#e0567a"],lists:[{id:"buy",name:"買い物"},{id:"go",name:"行きたい"},{id:"todo",name:"やること"}],theme:null,customThemes:[]};
 let tab="buy",who="ab",cur=null,photo="",ready=false,me=null;
 try{me=localStorage.getItem("me")}catch(e){}
 const name=w=>w==="a"?cfg.names[0]:w==="b"?cfg.names[1]:"ふたり";
@@ -159,9 +203,283 @@ async function run(f){try{if(!db)throw 0;await f();return true}catch(e){const t=
 function alertBar(t){$("new").placeholder=t}
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 
+/* ===== テーマ =====
+   プリセット / プロンプト生成 / 写真生成 の3系統。テーマは設定(cfg)に入れて
+   Firestoreで共有するので、どちらかが変えるとふたりの端末に反映される。
+   プロンプト生成は外部AIではなく端末内の解析（APIキーを置かずに済み、オフラインでも動く）。 */
+const SERIF='"Shippori Mincho B1",serif',MARU='"Zen Maru Gothic",sans-serif',DOT='"DotGothic16",sans-serif';
+const THEMES=[
+ {id:"auto",name:"おまかせ",auto:true,bg:"#eef0f7",bg2:"#dfe3f2",card:"#fff",ink:"#27244a",sub:"#6f6c8c",line:"#dcdeea",a:"#0f8f86",b:"#e0567a",pattern:"none"},
+ {id:"train",name:"電車",bg:"#edf3f6",bg2:"#dbe8ef",card:"#ffffff",ink:"#17324a",sub:"#5b7183",line:"#c3d2dc",a:"#007a6e",b:"#d94f3d",pattern:"stripes",r:12},
+ {id:"nostalgic",name:"ノスタルジック",bg:"#f3e6cf",bg2:"#e6cf9f",card:"#fff8ea",ink:"#4a3421",sub:"#8a6f52",line:"#d9c29c",a:"#a85b1e",b:"#6f7f35",pattern:"dots",font:SERIF,r:10},
+ {id:"classic",name:"クラシック",bg:"#f7f2e7",bg2:"#eadfc6",card:"#fffdf6",ink:"#2b2118",sub:"#7d6f5c",line:"#ddd0b8",a:"#7b1e2b",b:"#9a7422",pattern:"grid",font:SERIF,r:8},
+ {id:"nature",name:"ネイチャー",bg:"#edf5e9",bg2:"#d3e9c6",card:"#fbfff7",ink:"#23402a",sub:"#5f7a63",line:"#c4dcc0",a:"#2e7d4f",b:"#c9741a",pattern:"dots"},
+ {id:"ocean",name:"オーシャン",bg:"#e4f3f8",bg2:"#bfe2f0",card:"#ffffff",ink:"#0f3550",sub:"#527a92",line:"#b7d8e6",a:"#0e7fa8",b:"#e05a38",pattern:"waves"},
+ {id:"sakura",name:"さくら",bg:"#fdf0f3",bg2:"#f8d3df",card:"#ffffff",ink:"#4a2436",sub:"#96687c",line:"#f0c9d6",a:"#c93a6b",b:"#4f8f62",pattern:"dots"},
+ {id:"sunset",name:"夕焼け",bg:"#fdeadd",bg2:"#f6bd93",card:"#fffaf4",ink:"#4a2a20",sub:"#96685a",line:"#efcdb2",a:"#d14e2a",b:"#6f4396",pattern:"none"},
+ {id:"starry",name:"星空",bg:"#11162e",bg2:"#232a52",card:"#232a4d",ink:"#eef0ff",sub:"#aab2d8",line:"#39406e",a:"#6ec3ff",b:"#ff9ecb",pattern:"stars",dark:true},
+ {id:"cafe",name:"喫茶店",bg:"#f5ece1",bg2:"#e8d5bd",card:"#fffaf2",ink:"#3e2c20",sub:"#8a7460",line:"#e0cfba",a:"#7d4e27",b:"#bf5f38",pattern:"dots",font:SERIF,r:12},
+ {id:"matcha",name:"抹茶",bg:"#eef2e2",bg2:"#dbe6bd",card:"#fbfcf4",ink:"#33401f",sub:"#71805a",line:"#d3ddba",a:"#5c7f2e",b:"#b5761f",pattern:"dots"},
+ {id:"lavender",name:"ラベンダー",bg:"#f1eefb",bg2:"#d9cdf3",card:"#ffffff",ink:"#352a5e",sub:"#7a6fa3",line:"#d2c7ee",a:"#6a4fc4",b:"#d14e86",pattern:"dots"},
+ {id:"candy",name:"キャンディ",bg:"#fff0f7",bg2:"#d9f2ff",card:"#ffffff",ink:"#402a4a",sub:"#8a6f96",line:"#f2cfe2",a:"#d63384",b:"#0e8fb0",pattern:"confetti",r:24},
+ {id:"mono",name:"モノクロ",bg:"#f2f2f2",bg2:"#e2e2e2",card:"#ffffff",ink:"#1a1a1a",sub:"#666666",line:"#d8d8d8",a:"#222222",b:"#777777",pattern:"grid",r:10},
+ {id:"snow",name:"雪",bg:"#eef5fa",bg2:"#d6e8f3",card:"#ffffff",ink:"#24405c",sub:"#6d87a0",line:"#cfe2ef",a:"#3577ad",b:"#d14e72",pattern:"stars"},
+ {id:"autumn",name:"紅葉",bg:"#f9ecdc",bg2:"#f0d0a4",card:"#fff8ec",ink:"#4a2c14",sub:"#8f6b4a",line:"#e6cba6",a:"#b84e14",b:"#7a6a14",pattern:"dots",font:SERIF},
+ {id:"pixel",name:"ピクセル",bg:"#181828",bg2:"#23233e",card:"#24243c",ink:"#e8f6ff",sub:"#9aa7c7",line:"#3a3a5c",a:"#39d353",b:"#ffcc33",pattern:"grid",font:DOT,r:4,dark:true}
+];
+let curTheme=null,pendingPhoto=null;
+const THEME_VARS=["--bg","--bg2","--card","--sheet","--ink","--sub","--line","--font","--r","--deco","--deco-size","--deco-pos"];
+const rgba=(hex,al)=>{const n=parseInt(hex.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${al})`};
+function decoFor(t){
+  const A=rgba(t.a,.16),B=rgba(t.b,.14);
+  switch(t.pattern){
+    case "dots":return{img:`radial-gradient(circle,${A} 2.5px,transparent 3.5px),radial-gradient(circle,${B} 2.5px,transparent 3.5px)`,size:"28px 28px",pos:"0 0,14px 14px"};
+    case "confetti":return{img:`radial-gradient(circle,${A} 4px,transparent 5px),radial-gradient(circle,${B} 3px,transparent 4px)`,size:"44px 44px",pos:"0 0,22px 22px"};
+    case "stars":return{img:`radial-gradient(circle at 18% 24%,${t.dark?"#ffffffcc":A} 1.6px,transparent 2.4px),radial-gradient(circle at 68% 58%,${B} 2px,transparent 3px),radial-gradient(circle at 42% 82%,${t.dark?"#ffffff99":A} 1.3px,transparent 2px),radial-gradient(circle at 88% 14%,${A} 1.8px,transparent 2.6px)`,size:"120px 120px",pos:"0 0"};
+    case "stripes":return{img:`repeating-linear-gradient(0deg,transparent 0 54px,${A} 54px 57px,transparent 57px 62px,${B} 62px 64px),radial-gradient(circle,${A} 3px,transparent 4px)`,size:"auto,84px 64px",pos:"0 0,0 24px"};
+    case "waves":return{img:`repeating-linear-gradient(172deg,transparent 0 32px,${A} 32px 35px,transparent 35px 58px,${B} 58px 60px)`,size:"auto",pos:"0 0"};
+    case "grid":return{img:`linear-gradient(${rgba(t.a,.09)} 1px,transparent 1px),linear-gradient(90deg,${rgba(t.a,.09)} 1px,transparent 1px)`,size:"28px 28px",pos:"0 0"};
+    case "diag":return{img:`repeating-linear-gradient(112deg,transparent 0 17px,${A} 17px 19px)`,size:"auto",pos:"0 0"};
+    default:return{img:"none",size:"auto",pos:"0 0"};
+  }
+}
+function applyTheme(t){
+  curTheme=t||null;
+  const r=document.documentElement;
+  if(!t||t.auto){
+    THEME_VARS.forEach(k=>r.style.removeProperty(k));r.style.colorScheme="";
+    try{localStorage.setItem("theme",JSON.stringify({id:"auto"}));localStorage.setItem("themeObj",JSON.stringify(t||{id:"auto",auto:true,sync:true}))}catch(e){}
+  }else{
+    let deco;
+    if(t.photo&&t.usePhotoBg!==false){
+      const ov=t.dark?"linear-gradient(rgba(8,10,22,.52),rgba(8,10,22,.34))":"linear-gradient(rgba(255,255,255,.58),rgba(255,255,255,.38))";
+      deco={img:`${ov},url("${t.photo}")`,size:"cover,cover",pos:"center,center"};
+    }else deco=decoFor(t);
+    const vars={"--bg":t.bg,"--bg2":t.bg2||t.bg,"--card":t.card,"--sheet":t.sheet||t.bg,"--ink":t.ink,"--sub":t.sub,"--line":t.line,
+      "--font":t.font||MARU,"--r":(t.r||18)+"px","--deco":deco.img,"--deco-size":deco.size,"--deco-pos":deco.pos};
+    for(const k in vars)r.style.setProperty(k,vars[k]);
+    r.style.colorScheme=t.dark?"dark":"light";
+    try{localStorage.setItem("theme",JSON.stringify({id:t.id,vars,dark:!!t.dark}))}catch(e){
+      try{const v={...vars,"--deco":"none"};localStorage.setItem("theme",JSON.stringify({id:t.id,vars:v,dark:!!t.dark}))}catch(e2){}}
+    try{localStorage.setItem("themeObj",JSON.stringify(t))}catch(e){}
+  }
+  if(!$("theme").hidden)drawThemeGrids();
+}
+async function selectTheme(t,addCustom){
+  t={...t,sync:$("syncColors").checked};
+  if(addCustom){
+    /* 写真テーマは容量が大きいので最新1件だけ残す */
+    cfg.customThemes=[t,...(cfg.customThemes||[]).filter(x=>x.id!==t.id&&!(t.photo&&x.photo))].slice(0,12);
+  }
+  cfg.theme=t;
+  if(t.sync&&t.a)cfg.colors=[t.a,t.b];
+  applyTheme(t);render();
+  const hint=$("themeHint");
+  if(db&&ready){
+    try{
+      const payload={theme:t,colors:cfg.colors};
+      if(addCustom)payload.customThemes=cfg.customThemes;
+      await db.doc("app/settings").set(payload,{merge:true});
+      hint.textContent="「"+t.name+"」をふたりの端末に反映しました。";
+    }catch(e){hint.textContent="この端末には保存しましたが、共有できませんでした。通信か写真の大きさを確認してください。"}
+  }else hint.textContent="この端末に保存しました。ログインするとふたりで共有されます。";
+}
+function themeCard(t,custom){
+  const wrap=el("div","thWrap"),b=el("button","th"+(curTheme&&curTheme.id===t.id?" on":""));
+  b.setAttribute("aria-pressed",curTheme&&curTheme.id===t.id?"true":"false");
+  const pv=el("span","pv");
+  pv.style.background=t.photo?`linear-gradient(rgba(0,0,0,.08),rgba(0,0,0,.08)),url("${t.photo}") center/cover`:`linear-gradient(135deg,${t.bg},${t.bg2||t.bg})`;
+  const d1=el("i"),d2=el("i");d1.style.background=t.a;d2.style.background=t.b;pv.append(d1,d2);
+  b.append(pv,el("span","nm",t.name));
+  b.onclick=()=>selectTheme(t,false);
+  wrap.append(b);
+  if(custom){
+    const del=el("button","thDel","×");del.setAttribute("aria-label",t.name+"を一覧から消す");
+    del.onclick=async e=>{e.stopPropagation();
+      cfg.customThemes=(cfg.customThemes||[]).filter(x=>x.id!==t.id);drawThemeGrids();
+      if(db&&ready)try{await db.doc("app/settings").set({customThemes:cfg.customThemes},{merge:true})}catch(err){}};
+    wrap.append(del);
+  }
+  return wrap;
+}
+function drawThemeGrids(){
+  $("themeGrid").replaceChildren(...THEMES.map(t=>themeCard(t,false)));
+  const list=cfg.customThemes||[];
+  $("customWrap").hidden=!list.length;
+  $("customGrid").replaceChildren(...list.map(t=>themeCard(t,true)));
+}
+$("themeBtn").onclick=()=>{
+  if(curTheme&&curTheme.sync!=null)$("syncColors").checked=curTheme.sync!==false;
+  $("themeHint").textContent=ready?"選ぶと、ふたりの端末どちらにも反映されます。":"ログイン前なので、この端末だけに保存されます。";
+  drawThemeGrids();$("theme").hidden=false;
+};
+$("syncColors").onchange=()=>{if(curTheme)selectTheme(curTheme,false)};
+
+/* --- 色の道具 --- */
+function hslToHex(h,s,l){h=((h%360)+360)%360;s/=100;l/=100;
+  const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs(h/60%2-1)),m=l-c/2;
+  const[r,g,b]=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];
+  return"#"+[r,g,b].map(v=>Math.round((v+m)*255).toString(16).padStart(2,"0")).join("")}
+function rgbToHsl(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;
+  if(mx===mn)return[0,0,l*100];const d=mx-mn,s=l>.5?d/(2-mx-mn):d/(mx+mn);
+  let h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;return[h*60,s*100,l*100]}
+const hexToRgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+const mixHex=(h1,h2,k)=>"#"+hexToRgb(h1).map((v,i)=>Math.round(v+(hexToRgb(h2)[i]-v)*k).toString(16).padStart(2,"0")).join("");
+const lum=([r,g,b])=>(.2126*r+.7152*g+.0722*b)/255;
+function paletteFromHue(h,o={}){
+  const sat=o.sat!=null?o.sat:55,bh=o.bHue!=null?o.bHue:h+110;
+  const aSat=sat<32?Math.max(sat,30):Math.max(sat,48);
+  if(o.dark)return{bg:hslToHex(h,Math.min(sat,45),11),bg2:hslToHex(h+18,Math.min(sat,50),19),
+    card:hslToHex(h,Math.min(sat,38),19),ink:hslToHex(h,30,94),sub:hslToHex(h,24,74),line:hslToHex(h,26,32),
+    a:hslToHex(h,aSat,66),b:hslToHex(bh,aSat,70),dark:true};
+  return{bg:hslToHex(h,Math.min(sat,70),94),bg2:hslToHex(h+16,Math.min(sat,75),86),
+    card:hslToHex(h,45,99),ink:hslToHex(h,38,17),sub:hslToHex(h,24,40),line:hslToHex(h,36,81),
+    a:hslToHex(h,aSat,o.pastel?44:36),b:hslToHex(bh,aSat,o.pastel?48:42)};
+}
+
+/* --- プロンプトからテーマを作る ---
+   色・場面・雰囲気の言葉を拾って配色と模様を決める。知らない言葉だけでも、
+   文字列のハッシュから色相を作るので必ずテーマになり、同じ言葉は同じ結果になる。 */
+const COLOR_WORDS=[["桜色",335],["水色",195],["黄緑",82],["抹茶",95],["ラベンダー",262],["ピンク",330],
+ ["オレンジ",30],["ベージュ",38],["ゴールド",45],["金色",45],["黄色",48],["紫",272],["青",212],["紺",228],
+ ["緑",132],["赤",2],["朱",14],["茶",27],["白",210],["黒",240],["グレー",220],["灰",220],["銀",220],
+ ["red",2],["blue",212],["green",132],["pink",330],["purple",272],["orange",30],["yellow",48],["brown",27]];
+const SCENE_WORDS=[
+ [["深海","海底"],216,"waves",{dark:true}],[["電車","駅","線路","踏切","train"],206,"stripes",{}],
+ [["海","波","ビーチ","ocean","sea","浜辺"],198,"waves",{}],[["森","林","葉っぱ","自然","nature","forest","木漏れ日"],130,"dots",{}],
+ [["桜","さくら","花見"],334,"dots",{}],[["星空","星","宇宙","銀河","star"],244,"stars",{dark:true}],
+ [["雪","冬","snow"],206,"stars",{}],[["雨","梅雨"],212,"diag",{}],
+ [["夕焼け","夕日","サンセット","sunset"],22,"none",{}],[["朝焼け","朝日","日の出"],32,"none",{}],
+ [["喫茶","カフェ","コーヒー","cafe","coffee"],28,"dots",{muted:true,font:SERIF}],
+ [["紅葉","秋","autumn","もみじ"],24,"dots",{}],[["春"],330,"dots",{}],[["夏"],192,"waves",{}],
+ [["京都","和風","着物","神社","お寺","寺"],156,"grid",{muted:true,font:SERIF}],
+ [["レトロ","昭和","ノスタルジ","nostalgic","古い"],32,"dots",{muted:true,font:SERIF}],
+ [["クラシック","classic","アンティーク","宮殿","貴族"],348,"grid",{muted:true,font:SERIF}],
+ [["夜","真夜中","midnight","night"],240,"stars",{dark:true}],
+ [["空","雲","sky"],205,"none",{}],[["山","高原"],150,"dots",{}],
+ [["川","湖","水辺","滝"],196,"waves",{}],[["炎","焚き火","火"],12,"diag",{}],
+ [["氷","涼し","冷た"],196,"grid",{}],[["ゲーム","ピクセル","ドット絵","game"],150,"grid",{font:DOT,r:4}],
+ [["図書館","本屋","書斎"],35,"grid",{muted:true,font:SERIF}],
+ [["温泉","銭湯"],178,"waves",{}],[["畑","野菜","庭","花"],104,"dots",{}],
+ [["宇宙船","サイバー","ネオン","cyber","neon"],186,"grid",{dark:true,vivid:true}],
+ [["砂漠","砂浜"],40,"none",{}],[["キャンディ","お菓子","スイーツ","ケーキ"],326,"confetti",{vivid:true,r:24}]];
+function sceneHits(text){
+  const low=text.toLowerCase(),hits=[];
+  for(const row of SCENE_WORDS){
+    let at=-1;
+    for(const w of row[0]){const i=low.indexOf(w.toLowerCase());if(i>=0&&(at<0||i<at))at=i}
+    if(at>=0)hits.push({at,row});
+  }
+  return hits.sort((x,y)=>x.at-y.at).map(x=>x.row);
+}
+function themeFromPrompt(raw){
+  const text=raw.trim(),low=text.toLowerCase();
+  let hash=0;for(const ch of text)hash=(hash*31+ch.codePointAt(0))>>>0;
+  /* 「抹茶」の中の「茶」のような重なりは、長い言葉を優先して数えない */
+  const found=[];
+  for(const[w,h]of COLOR_WORDS){const i=low.indexOf(w.toLowerCase());if(i>=0)found.push({i,h,len:w.length})}
+  const hues=[];
+  for(const f of found.sort((x,y)=>y.len-x.len))
+    if(!hues.some(o=>f.i<o.i+o.len&&o.i<f.i+f.len))hues.push(f);
+  hues.sort((x,y)=>x.i-y.i);
+  const scenes=sceneHits(text),scene=scenes[0];
+  const so={};for(const s of scenes)Object.assign(so,s[3]); /* 雰囲気の指定は全部拾う */
+  const has=(...ws)=>ws.some(w=>low.includes(w));
+  let dark=!!so.dark,sat=55,pastel=false;
+  if(has("暗い","ダーク","dark","深い","真っ暗"))dark=true;
+  if(has("明るい","爽やか","さわやか","晴れ","bright"))dark=false;
+  if(has("淡い","パステル","柔らか","やわらか","ふんわり","透明","pastel")){sat=34;pastel=true}
+  if(has("鮮やか","ポップ","元気","ビビッド","vivid","pop"))sat=82;
+  if(so.vivid)sat=82;
+  if(so.muted||has("落ち着い","渋い","大人","くすみ","静か"))sat=Math.min(sat,36);
+  if(has("白","ベージュ","グレー","灰","銀"))sat=Math.min(sat,22);
+  if(has("黒")){dark=true;sat=Math.min(sat,26)}
+  let hue=hues.length?hues[0].h:scene?scene[1]:hash%360;
+  if(!hues.length&&!scene&&has("暖か","あたたか","温か"))hue=28;
+  if(!hues.length&&!scene&&has("涼し","冷た","寒い"))hue=202;
+  const bHue=hues.length>1&&Math.abs(hues[1].h-hue)>24?hues[1].h:null;
+  const pal=paletteFromHue(hue,{dark,sat,bHue,pastel});
+  return{id:"p"+hash.toString(36),name:text.length>18?text.slice(0,18)+"…":text,prompt:text,
+    pattern:scene?scene[2]:(dark?"stars":"dots"),
+    font:so.font||(has("明朝","和風","京都","クラシック","レトロ")?SERIF:has("ゲーム","ピクセル")?DOT:MARU),
+    r:so.r||(has("かわいい","可愛い","ポップ")?24:has("四角","クラシック")?8:18),...pal};
+}
+const PROMPT_EXAMPLES=["雨上がりの京都、抹茶と夕日","深海みたいに静かな青","レトロな喫茶店","桜が舞う春の駅","星空とネオンの夜"];
+$("promptChips").replaceChildren(...PROMPT_EXAMPLES.map(x=>{
+  const b=el("button","",x);b.onclick=()=>{$("prompt").value=x;makeFromPrompt()};return b}));
+function makeFromPrompt(){
+  const text=$("prompt").value.trim();if(!text){$("prompt").focus();return}
+  selectTheme(themeFromPrompt(text),true);
+}
+$("makePrompt").onclick=makeFromPrompt;
+
+/* --- 写真からテーマを作る --- */
+function extractPalette(data){
+  const buckets=new Map();let n=0,sr=0,sg=0,sb=0;
+  for(let i=0;i<data.length;i+=16){ /* 4ピクセルおきに拾う */
+    if(data[i+3]<128)continue;
+    const r=data[i],g=data[i+1],b=data[i+2];n++;sr+=r;sg+=g;sb+=b;
+    const key=(r>>5)+","+(g>>5)+","+(b>>5);
+    const bk=buckets.get(key)||{n:0,r:0,g:0,b:0};bk.n++;bk.r+=r;bk.g+=g;bk.b+=b;buckets.set(key,bk);
+  }
+  if(!n)return null;
+  const avg=[sr/n,sg/n,sb/n],dark=lum(avg)<.42;
+  const cands=[...buckets.values()].map(bk=>{
+    const rgb=[bk.r/bk.n,bk.g/bk.n,bk.b/bk.n],[h,s,l]=rgbToHsl(...rgb);
+    return{rgb,h,s,l,score:bk.n*(.35+s/100)};
+  }).filter(c=>c.s>22&&c.l>12&&c.l<88).sort((x,y)=>y.score-x.score);
+  const fixL=(h,s)=>hslToHex(h,Math.min(Math.max(s,45),85),dark?68:38);
+  const A=cands[0],B=cands.find(c=>A&&Math.min(Math.abs(c.h-A.h),360-Math.abs(c.h-A.h))>42);
+  const a=A?fixL(A.h,A.s):hslToHex(210,55,dark?68:38);
+  const b=B?hslToHex(B.h,Math.min(Math.max(B.s,45),85),dark?72:44)
+           :hslToHex((A?A.h:210)+110,60,dark?72:44); /* 写真が一色なら近い色で揃える */
+  const avgHex="#"+avg.map(v=>Math.round(v).toString(16).padStart(2,"0")).join("");
+  const[ah]=rgbToHsl(...avg);
+  if(dark)return{dark:true,bg:mixHex(mixHex(avgHex,"#0b0e1c",.55),a,.12),bg2:mixHex(mixHex(avgHex,"#0b0e1c",.3),a,.1),
+    card:"rgba(18,20,36,.84)",sheet:"rgba(16,18,32,.94)",ink:"#f2f3ff",sub:"#b9bedd",
+    line:mixHex(avgHex,"#ffffff",.25),a,b};
+  return{bg:mixHex(mixHex(avgHex,"#ffffff",.72),a,.14),bg2:mixHex(mixHex(avgHex,"#ffffff",.45),a,.12),
+    card:"rgba(255,255,255,.88)",sheet:"rgba(255,255,255,.94)",ink:hslToHex(ah,35,16),
+    sub:hslToHex(ah,22,38),line:mixHex(avgHex,"#ffffff",.45),a,b};
+}
+$("themePhoto").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const img=new Image();
+  img.onload=()=>{pendingPhoto={img,name:f.name.replace(/\.[^.]+$/,"")};
+    $("photoPrev").src=img.src;$("photoPrev").hidden=false;$("makePhoto").hidden=false};
+  img.src=URL.createObjectURL(f);
+};
+$("makePhoto").onclick=()=>{
+  if(!pendingPhoto)return;
+  const{img,name}=pendingPhoto;
+  const small=el("canvas"),ss=Math.min(1,140/Math.max(img.width,img.height));
+  small.width=Math.max(1,img.width*ss);small.height=Math.max(1,img.height*ss);
+  const sctx=small.getContext("2d");sctx.drawImage(img,0,0,small.width,small.height);
+  const pal=extractPalette(sctx.getImageData(0,0,small.width,small.height).data);
+  if(!pal){$("themeHint").textContent="この写真からは色を読み取れませんでした。別の写真で試してください。";return}
+  let photo="";
+  if($("photoBg").checked){
+    /* Firestoreの1ドキュメント上限に収まるよう、大きさを見ながら圧縮する */
+    let scale=Math.min(1,800/Math.max(img.width,img.height)),q=.72;
+    for(let k=0;k<8;k++){
+      const c=el("canvas");c.width=Math.max(1,img.width*scale);c.height=Math.max(1,img.height*scale);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      photo=c.toDataURL("image/jpeg",q);
+      if(photo.length<300000)break; /* テーマ本体と一覧の2か所に入るので控えめに */
+      if(q>.4)q-=.12;else scale*=.75;
+    }
+  }
+  selectTheme({id:"photo"+Date.now().toString(36),name:(name||"写真").slice(0,18),
+    pattern:"dots",photo,usePhotoBg:$("photoBg").checked,...pal},true);
+};
+$("photoBg").onchange=()=>{
+  if(curTheme&&curTheme.photo)selectTheme({...curTheme,usePhotoBg:$("photoBg").checked},false);
+};
+
 function render(){
-  document.documentElement.style.setProperty("--a",cfg.colors[0]);
-  document.documentElement.style.setProperty("--b",cfg.colors[1]);
+  const cols=(!ready&&curTheme&&curTheme.sync!==false&&curTheme.a)?[curTheme.a,curTheme.b]:cfg.colors;
+  document.documentElement.style.setProperty("--a",cols[0]);
+  document.documentElement.style.setProperty("--b",cols[1]);
   if(tab!=="deeds"&&!cfg.lists.some(l=>l.id===tab))tab=cfg.lists[0].id;
   $("tabs").replaceChildren(...cfg.lists.map(l=>{
     const n=items.filter(i=>i.list===l.id&&!i.done).length;
@@ -368,11 +686,12 @@ $("sSave").onclick=async()=>{
   me=$("sMe").value;try{localStorage.setItem("me",me)}catch(e){}
   if(!ready){$("set").hidden=true;return}
   const lists=[...$("sLists").children].map(n=>({id:n.dataset.id,name:n.value.trim()||(items.some(i=>i.list===n.dataset.id)?cfg.lists.find(l=>l.id===n.dataset.id).name:"")})).filter(l=>l.name);
-  const next={names:[$("nA").value.trim()||"わたし",$("nB").value.trim()||"あなた"],colors:[$("cA").value,$("cB").value],lists:lists.length?lists:cfg.lists};
-  if(await run(()=>db.doc("app/settings").set(next)))$("set").hidden=true;
+  const next={names:[$("nA").value.trim()||"わたし",$("nB").value.trim()||"あなた"],colors:[$("cA").value,$("cB").value],lists:lists.length?lists:cfg.lists,theme:cfg.theme||null,customThemes:cfg.customThemes||[]};
+  if(await run(()=>db.doc("app/settings").set(next,{merge:true})))$("set").hidden=true;
 };
 document.querySelectorAll(".close").forEach(b=>b.onclick=()=>b.closest(".sheet").hidden=true);
 
+try{const saved=JSON.parse(localStorage.getItem("themeObj")||"null");if(saved)applyTheme(saved)}catch(e){}
 render();
 (()=>{
   if(!FIREBASE_CONFIG){say("Firebaseの設定がまだ入っていません。");return}
@@ -388,6 +707,8 @@ render();
     const fail=()=>say("読み込めません。Firestoreのルールのメールアドレスを確認してください。");
     db.doc("app/settings").onSnapshot({includeMetadataChanges:true},s=>{
       if(s.exists)cfg={...cfg,...s.data()};
+      if(cfg.theme&&JSON.stringify(cfg.theme)!==JSON.stringify(curTheme))applyTheme(cfg.theme);
+      if(!$("theme").hidden)drawThemeGrids();
       if(!s.metadata.fromCache&&!ready){ready=true;if(!me)openSet()}
       render()},fail);
     db.collection("items").onSnapshot(q=>{items=q.docs.map(d=>({...d.data(),id:d.id}));render()},fail);
