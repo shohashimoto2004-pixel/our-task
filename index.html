@@ -118,6 +118,15 @@ label{font-size:14px;color:var(--sub);display:grid;gap:4px}
 .sumBox small{color:var(--sub)}
 .miniForm{display:grid;grid-template-columns:1fr 110px;gap:8px;margin:8px 0}
 .miniForm .wide{grid-column:1/-1}
+.settleBox{border-radius:16px;padding:12px;text-align:center;border:1px solid var(--line);margin:8px 0}
+.settleBox.done{background:#e6f4ea;border-color:#9fd3ae;color:#14532d}
+.settleBox.todo{background:#fff4e0;border-color:#f0c98a;color:#7a4a00}
+.settleBox .big{font-size:20px;font-weight:800}
+.settleBox button{margin-top:8px}
+.monthChips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0}
+.monthChips button{font-size:12px;padding:4px 9px;border-radius:99px}
+.monthChips .done{background:#e6f4ea;color:#14532d}
+.monthChips .todo{background:#fff4e0;color:#7a4a00}
 </style>
 </head>
 <body>
@@ -184,6 +193,8 @@ label{font-size:14px;color:var(--sub);display:grid;gap:4px}
 <div class="sheet" id="money" hidden><div>
 <b style="font-size:19px">家計</b>
 <div class="seg"><button id="mPrev" aria-label="前の月">◀</button><b id="mMonth"></b><button id="mNext" aria-label="次の月">▶</button></div>
+<div class="settleBox todo" id="settleBox"></div>
+<div class="monthChips" id="monthChips"></div>
 <div class="sumBox"><small>この月の合計</small><div class="big" id="mTotal"></div><small id="mPer"></small><br><small id="mBreak"></small><br><small id="mSettle"></small></div>
 
 <b>買ったもの</b>
@@ -1256,11 +1267,55 @@ function moneyRow(x,sub,onTap){
   r.onclick=onTap;
   return r;
 }
+
+/* --- 清算ステータス（月ごと） --- */
+let settlements={};
+function settleState(mk,total){
+  const st=settlements[mk];
+  if(!st||!st.settled)return{settled:false,changed:false};
+  return{settled:true,changed:Math.round(st.total||0)!==Math.round(total),at:st.at,by:st.by,total:st.total};
+}
+function drawSettle(mk,total){
+  const box=$("settleBox"),st=settleState(mk,total);
+  box.className="settleBox "+(st.settled&&!st.changed?"done":"todo");
+  box.replaceChildren();
+  const head=el("div","big",st.settled?(st.changed?"⚠ 清算後に金額が変わっています":"✓ 清算済み"):"未清算");
+  box.append(head);
+  if(st.settled){
+    const d=new Date(st.at);
+    box.append(el("small","",(d.getMonth()+1)+"/"+d.getDate()+" に"+name(st.by)+"が清算済みにしました（その時の合計 "+yen(st.total||0)+"）"));
+  }else{
+    box.append(el("small","","この月はまだ清算していません"));
+  }
+  const b=el("button","go",st.settled?"未清算に戻す":"清算済みにする");
+  b.onclick=async()=>{
+    if(st.settled){
+      await run(()=>db.collection("settlements").doc(mk).set({settled:false,at:Date.now(),by:me||"a"}));
+    }else{
+      await run(()=>db.collection("settlements").doc(mk).set({settled:true,total:Math.round(total),at:Date.now(),by:me||"a"}));
+    }
+  };
+  box.append(el("br"),b);
+  /* 直近6か月の清算状況チップ */
+  const chips=[];
+  for(let k=5;k>=0;k--){
+    const d=new Date(moneyMonth.getFullYear(),moneyMonth.getMonth()-k,1);
+    const key=monthKey(d),t=moneyTotals(expenses,key);
+    const s2=settleState(key,t.total);
+    const c=el("button",s2.settled&&!s2.changed?"done":"todo",
+      (d.getMonth()+1)+"月 "+(s2.settled?(s2.changed?"⚠":"✓"):"未"));
+    c.onclick=()=>{moneyMonth=d;drawMoney()};
+    chips.push(c);
+  }
+  $("monthChips").replaceChildren(...chips);
+}
+
 function drawMoney(){
   const mk=monthKey(moneyMonth);
   $("mMonth").textContent=moneyMonth.getFullYear()+"年"+(moneyMonth.getMonth()+1)+"月";
   const t=moneyTotals(expenses,mk);
   $("mTotal").textContent=yen(t.total);
+  drawSettle(mk,t.total);
   $("mPer").textContent="1人あたり "+yen(t.per);
   $("mBreak").textContent="買ったもの "+yen(t.buy)+"／固定費 "+yen(t.fixed)+"／変動費 "+yen(t.variable);
   const diff=(t.paid.a-t.paid.b)/2;
@@ -1509,6 +1564,7 @@ render();
     db.collection("events").onSnapshot(q=>{events=q.docs.map(d=>({...d.data(),id:d.id}));render()},fail);
     db.collection("deeds").onSnapshot(q=>{deeds=q.docs.map(d=>({...d.data(),id:d.id}));render()},fail);
   db.collection("expenses").onSnapshot(q=>{expenses=q.docs.map(d=>({...d.data(),id:d.id}));render()},fail);
+  db.collection("settlements").onSnapshot(q=>{settlements={};q.docs.forEach(d=>settlements[d.id]=d.data());render()},fail);
   });
 })();
 </script>
