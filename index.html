@@ -108,11 +108,21 @@ label{font-size:14px;color:var(--sub);display:grid;gap:4px}
 #newPlan{width:52px;height:52px;padding:0;font-size:28px;background:var(--b);color:#fff}
 #dayList .item{display:block;width:100%;text-align:left;border-radius:14px}
 #dayList small{display:block;color:var(--sub);overflow-wrap:anywhere;white-space:pre-wrap}
+.moneyRow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:6px 0}
+.moneyRow .grow{flex:1;min-width:0}
+.moneyRow small{display:block;color:var(--sub)}
+.moneyRow b{white-space:nowrap}
+.tag{display:inline-block;font-size:11px;font-weight:700;border:1px solid var(--line);border-radius:99px;padding:0 7px;margin-left:6px;color:var(--sub)}
+.sumBox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}
+.sumBox .big{font-size:26px;font-weight:800}
+.sumBox small{color:var(--sub)}
+.miniForm{display:grid;grid-template-columns:1fr 110px;gap:8px;margin:8px 0}
+.miniForm .wide{grid-column:1/-1}
 </style>
 </head>
 <body>
 <main>
-<header><h1>ふたりごと</h1><span><button id="planBtn">予定</button><button id="pts">得点</button><button id="themeBtn" aria-label="テーマを選ぶ">テーマ</button><button id="cfg">設定</button></span></header>
+<header><h1>ふたりごと</h1><span><button id="planBtn">予定</button><button id="pts">得点</button><button id="moneyBtn">家計</button><button id="themeBtn" aria-label="テーマを選ぶ">テーマ</button><button id="cfg">設定</button></span></header>
 <nav id="tabs"></nav>
 <p id="msg" role="status">読み込み中…</p>
 <div id="list"></div>
@@ -126,6 +136,7 @@ label{font-size:14px;color:var(--sub);display:grid;gap:4px}
 <label>担当<select id="eWho"></select></label>
 <label>日時<input id="eDue" type="datetime-local"></label>
 <label>くり返し<select id="eRep"><option value="">なし</option><option value="daily">毎日</option><option value="weekly">毎週</option><option value="monthly">毎月</option></select></label>
+<label>金額（円・なくてもOK）<input id="ePrice" type="number" inputmode="numeric" min="0" step="1" placeholder="例：398"></label>
 <label>メモ・URL<textarea id="eNote" rows="2"></textarea></label>
 <label>写真<input id="ePhoto" type="file" accept="image/*"></label>
 <img id="prev" alt="添付した写真">
@@ -167,6 +178,37 @@ label{font-size:14px;color:var(--sub);display:grid;gap:4px}
 <p id="total" style="text-align:center;margin:0"></p>
 <button id="resetP"></button>
 <button id="resetAll"></button>
+<button class="close">閉じる</button>
+</div></div>
+
+<div class="sheet" id="money" hidden><div>
+<b style="font-size:19px">家計</b>
+<div class="seg"><button id="mPrev" aria-label="前の月">◀</button><b id="mMonth"></b><button id="mNext" aria-label="次の月">▶</button></div>
+<div class="sumBox"><small>この月の合計</small><div class="big" id="mTotal"></div><small id="mPer"></small><br><small id="mBreak"></small><br><small id="mSettle"></small></div>
+
+<b>買ったもの</b>
+<div id="buyList"></div>
+<div class="miniForm">
+<input id="buyText" class="wide" placeholder="買ったもの（例：洗剤）">
+<input id="buyAmount" type="number" inputmode="numeric" min="0" step="1" placeholder="金額（円）">
+<input id="buyDate" type="date">
+<select id="buyWho"></select>
+<button class="go" id="buyAdd">追加</button>
+</div>
+
+<b>諸費用（家賃・水道光熱費など）</b>
+<div id="feeList"></div>
+<div class="miniForm">
+<input id="feeText" class="wide" placeholder="項目（例：家賃、電気代）">
+<input id="feeAmount" type="number" inputmode="numeric" min="0" step="1" placeholder="金額（円）">
+<select id="feeKind"><option value="fixed">固定費（毎月）</option><option value="variable">変動費（この月だけ）</option></select>
+<select id="feeWho"></select>
+<button class="go" id="feeAdd">追加</button>
+</div>
+<p class="hint">固定費は一度登録すれば毎月の合計に入ります（登録した月から）。変動費は表示中の月だけに入ります。項目をタップすると編集・削除できます。</p>
+
+<b>すべて（買ったもの＋諸費用）</b>
+<div id="allList"></div>
 <button class="close">閉じる</button>
 </div></div>
 
@@ -1151,6 +1193,7 @@ function render(){
     c.onclick=()=>toggle(i);
     const b=el("button","body");b.append(el("span","t",i.text),el("small","",name(i.who)));
     if(i.due){const d=new Date(i.due);b.append(el("small",!i.done&&d<new Date()?"late":"",d.toLocaleString("ja-JP",{month:"numeric",day:"numeric",weekday:"short",hour:"2-digit",minute:"2-digit"})+({daily:" 毎日",weekly:" 毎週",monthly:" 毎月"}[i.repeat]||"")))}
+    if(i.price)b.append(el("small","","¥"+(+i.price).toLocaleString("ja-JP")));
     if(i.note)b.append(el("small","",i.note));
     b.onclick=()=>openEdit(i);
     r.append(c,b);
@@ -1161,6 +1204,7 @@ function render(){
   $("clear").hidden=!rows.some(i=>i.done);
   if(!$("score").hidden)drawScore();
   if(!$("plan").hidden)drawCal();
+  if(!$("money").hidden)drawMoney();
 }
 const pad=n=>String(n).padStart(2,"0");
 const local=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -1186,6 +1230,97 @@ function toggle(i){
 }
 
 let deeds=[],deedBy=null,unit="week",off=0;
+/* --- 家計：買ったもの・諸費用（固定費／変動費） --- */
+let expenses=[],moneyMonth=new Date(),editBuy=null,editFee=null;
+const yen=n=>"¥"+Math.round(n).toLocaleString("ja-JP");
+const monthKey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+const feeApplies=(x,mk)=>x.kind==="fee"&&(x.fixed?mk>=(x.month||"0000-00"):x.month===mk);
+const buyInMonth=(x,mk)=>x.kind==="buy"&&(x.date||"").startsWith(mk);
+function moneyTotals(list,mk){
+  const buys=list.filter(x=>buyInMonth(x,mk));
+  const fees=list.filter(x=>feeApplies(x,mk));
+  const sum=a=>a.reduce((s,x)=>s+(+x.amount||0),0);
+  const fixed=sum(fees.filter(x=>x.fixed)),variable=sum(fees.filter(x=>!x.fixed));
+  const buy=sum(buys),total=buy+fixed+variable;
+  const paid={a:0,b:0};
+  for(const x of[...buys,...fees])if(paid[x.who]!=null)paid[x.who]+=+x.amount||0;
+  return{buys,fees,buy,fixed,variable,total,per:total/2,paid};
+}
+function moneyRow(x,sub,onTap){
+  const r=el("button","moneyRow"),g=el("span","grow");
+  const t=el("span","",x.text);
+  if(x.kind==="fee")t.append(el("span","tag",x.fixed?"固定費":"変動費"));
+  if(x.kind==="buy")t.append(el("span","tag","買ったもの"));
+  g.append(t,el("small","",sub));
+  r.append(g,el("b","",yen(+x.amount||0)));
+  r.onclick=onTap;
+  return r;
+}
+function drawMoney(){
+  const mk=monthKey(moneyMonth);
+  $("mMonth").textContent=moneyMonth.getFullYear()+"年"+(moneyMonth.getMonth()+1)+"月";
+  const t=moneyTotals(expenses,mk);
+  $("mTotal").textContent=yen(t.total);
+  $("mPer").textContent="1人あたり "+yen(t.per);
+  $("mBreak").textContent="買ったもの "+yen(t.buy)+"／固定費 "+yen(t.fixed)+"／変動費 "+yen(t.variable);
+  const diff=(t.paid.a-t.paid.b)/2;
+  $("mSettle").textContent=t.total===0?"":Math.abs(diff)<0.5
+    ?"支払いはほぼ半々です"
+    :"支払い："+name("a")+" "+yen(t.paid.a)+"／"+name("b")+" "+yen(t.paid.b)+"　→　"+name(diff>0?"b":"a")+"が"+name(diff>0?"a":"b")+"に"+yen(Math.abs(diff))+"渡すと半々";
+  const buys=[...t.buys].sort((x,y)=>(x.date||"").localeCompare(y.date||"")||x.at-y.at);
+  const fees=[...t.fees].sort((x,y)=>(y.fixed-x.fixed)||x.at-y.at);
+  $("buyList").replaceChildren(...(buys.length?buys.map(x=>moneyRow(x,(x.date||"").slice(5).replace("-","/")+"・"+name(x.who)+"が支払い",()=>startEditBuy(x))):[el("p","hint","この月の記録はまだありません")]));
+  $("feeList").replaceChildren(...(fees.length?fees.map(x=>moneyRow(x,(x.fixed?"毎月（"+(x.month||"")+"から）":"この月だけ")+"・"+name(x.who)+"が支払い",()=>startEditFee(x))):[el("p","hint","この月の諸費用はまだありません")]));
+  const all=[...buys.map(x=>({x,sub:(x.date||"").slice(5).replace("-","/")+"・"+name(x.who)})),
+             ...fees.map(x=>({x,sub:(x.fixed?"毎月":"この月だけ")+"・"+name(x.who)}))];
+  $("allList").replaceChildren(...(all.length?all.map(({x,sub})=>moneyRow(x,sub,()=>x.kind==="buy"?startEditBuy(x):startEditFee(x))):[el("p","hint","まだ何もありません")]));
+  for(const id of["buyWho","feeWho"]){
+    const sel=$(id),v=sel.value||me||"a";
+    sel.replaceChildren(...["a","b"].map(w=>{const o=el("option","",name(w)+"が支払い");o.value=w;return o}));
+    sel.value=["a","b"].includes(v)?v:"a";
+  }
+  if(!$("buyDate").value)$("buyDate").value=new Date().toISOString().slice(0,10);
+}
+function startEditBuy(x){
+  editBuy=x;$("buyText").value=x.text;$("buyAmount").value=x.amount;$("buyDate").value=x.date||"";
+  $("buyWho").value=x.who||"a";$("buyAdd").textContent="保存（もう一度タップで削除）";
+  $("buyText").focus();
+}
+function startEditFee(x){
+  editFee=x;$("feeText").value=x.text;$("feeAmount").value=x.amount;
+  $("feeKind").value=x.fixed?"fixed":"variable";$("feeWho").value=x.who||"a";
+  $("feeAdd").textContent="保存（もう一度タップで削除）";
+  $("feeText").focus();
+}
+function resetBuyForm(){editBuy=null;$("buyText").value="";$("buyAmount").value="";$("buyAdd").textContent="追加"}
+function resetFeeForm(){editFee=null;$("feeText").value="";$("feeAmount").value="";$("feeAdd").textContent="追加"}
+$("moneyBtn").onclick=()=>{moneyMonth=new Date();drawMoney();$("money").hidden=false};
+$("mPrev").onclick=()=>{moneyMonth.setMonth(moneyMonth.getMonth()-1);drawMoney()};
+$("mNext").onclick=()=>{moneyMonth.setMonth(moneyMonth.getMonth()+1);drawMoney()};
+$("buyAdd").onclick=async()=>{
+  const text=$("buyText").value.trim(),amount=+$("buyAmount").value;
+  if(editBuy&&text===editBuy.text&&amount===+editBuy.amount){
+    if(await run(()=>db.collection("expenses").doc(editBuy.id).delete()))resetBuyForm();
+    return;
+  }
+  if(!text||!(amount>0))return;
+  const data={kind:"buy",text,amount,who:$("buyWho").value,date:$("buyDate").value||new Date().toISOString().slice(0,10),at:editBuy?editBuy.at:Date.now()};
+  if(await run(()=>editBuy?db.collection("expenses").doc(editBuy.id).update(data):db.collection("expenses").add(data)))resetBuyForm();
+};
+$("feeAdd").onclick=async()=>{
+  const text=$("feeText").value.trim(),amount=+$("feeAmount").value;
+  if(editFee&&text===editFee.text&&amount===+editFee.amount){
+    if(await run(()=>db.collection("expenses").doc(editFee.id).delete()))resetFeeForm();
+    return;
+  }
+  if(!text||!(amount>0))return;
+  const fixed=$("feeKind").value==="fixed";
+  const data={kind:"fee",text,amount,fixed,who:$("feeWho").value,
+    month:fixed?(editFee&&editFee.fixed?editFee.month:monthKey(moneyMonth)):monthKey(moneyMonth),
+    at:editFee?editFee.at:Date.now()};
+  if(await run(()=>editFee?db.collection("expenses").doc(editFee.id).update(data):db.collection("expenses").add(data)))resetFeeForm();
+};
+
 const actor=()=>deedBy||me||"a";
 function range(){
   const n=new Date(),y=n.getFullYear(),m=n.getMonth();
@@ -1298,7 +1433,7 @@ $("who").onclick=()=>{if(tab==="deeds"){deedBy=actor()==="a"?"b":"a";render();re
 function openEdit(i){
   cur=i;photo=i.photo||"";
   $("eWho").replaceChildren(...["ab","a","b"].map(w=>{const o=el("option","",name(w));o.value=w;return o}));
-  $("eText").value=i.text;$("eWho").value=i.who;$("eDue").value=i.due;$("eRep").value=i.repeat;$("eNote").value=i.note;$("ePhoto").value="";
+  $("eText").value=i.text;$("ePrice").value=i.price||"";$("eWho").value=i.who;$("eDue").value=i.due;$("eRep").value=i.repeat;$("eNote").value=i.note;$("ePhoto").value="";
   showPhoto();$("del").textContent="削除";
   $("cal").hidden=!i.due;$("cal").style.display=i.due?"":"none";
   if(i.due){const f=d=>local(d).replace(/[-:]/g,"")+"00",s=new Date(i.due);
@@ -1315,7 +1450,7 @@ $("ePhoto").onchange=e=>{
 };
 $("save").onclick=async()=>{
   const text=$("eText").value.trim();if(!text)return;
-  if(await run(()=>db.collection("items").doc(cur.id).update({text,who:$("eWho").value,due:$("eDue").value,repeat:$("eRep").value,note:$("eNote").value,photo})))$("edit").hidden=true;
+  if(await run(()=>db.collection("items").doc(cur.id).update({text,price:+$("ePrice").value||"",who:$("eWho").value,due:$("eDue").value,repeat:$("eRep").value,note:$("eNote").value,photo})))$("edit").hidden=true;
 };
 $("del").onclick=async()=>{
   if($("del").textContent==="削除"){$("del").textContent="もう一度押すと削除";return}
@@ -1373,6 +1508,7 @@ render();
     db.collection("items").onSnapshot(q=>{items=q.docs.map(d=>({...d.data(),id:d.id}));render()},fail);
     db.collection("events").onSnapshot(q=>{events=q.docs.map(d=>({...d.data(),id:d.id}));render()},fail);
     db.collection("deeds").onSnapshot(q=>{deeds=q.docs.map(d=>({...d.data(),id:d.id}));render()},fail);
+  db.collection("expenses").onSnapshot(q=>{expenses=q.docs.map(d=>({...d.data(),id:d.id}));render()},fail);
   });
 })();
 </script>
